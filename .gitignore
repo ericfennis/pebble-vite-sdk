@@ -1,0 +1,8 @@
+node_modules/
+dist/
+build/
+.lock-waf*
+*.pbw
+
+# Vite writes the watch bundle here; the source lives in src/watch/
+template/src/embeddedjs/main.js

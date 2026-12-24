@@ -1,0 +1,40 @@
+{
+  "name": "alloy-template",
+  "author": "Eric Fennis",
+  "version": "1.0.0",
+  "keywords": ["pebble-app"],
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "pbw": "vite build && pebble build",
+    "emulator": "npm run pbw && pebble install --emulator emery"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "alloy-types": "*",
+    "vite-plugin-alloy": "*"
+  },
+  "pebble": {
+    "displayName": "Alloy Kit Watchface",
+    "uuid": "5b1f6a2e-3c4d-4e8a-9f70-1d2c3b4a5e6f",
+    "projectType": "moddable",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "messageKeys": [
+      "dummy"
+    ],
+    "resources": {
+      "media": []
+    }
+  }
+}

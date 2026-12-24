@@ -1,0 +1,9 @@
+{
+  "name": "alloy-types",
+  "version": "0.0.1",
+  "description": "Hand-written starter typings for the Pebble Alloy runtime",
+  "types": "./index.d.ts",
+  "files": [
+    "index.d.ts"
+  ]
+}
