@@ -29,6 +29,8 @@ npm run pbw                      # vite build && pebble build
 npm run emulator                 # ...and install into the emery emulator
 ```
 
+GitHub runs the type check, the tests and both Vite builds on every pull request. It does not run `pebble build`.
+
 ## How it works
 
 - Sources live in `template/src/watch/`. Vite writes one file, `src/embeddedjs/main.js`, which the Pebble build compiles to bytecode. It is build output and is gitignored.
@@ -149,7 +151,7 @@ Not in the preview yet: vector images, your own font resources, the microphone, 
 
 ## Next: phase 6
 
-The round Pebble Round 2, Piu, wakeups and checks on every pull request.
+The round Pebble Round 2, wakeups and Piu.
 
 ## Third-party
 
