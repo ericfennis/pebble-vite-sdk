@@ -1,5 +1,6 @@
 /** The browser's `commodetto/Poco`. The Vite plugin swaps it in during dev. */
 import type { Bitmap, Color, Font } from "commodetto/Poco";
+import { EmulatedBitmap } from "./bitmaps.js";
 import { colorFromName, colorFromRGB } from "./color.js";
 import { EmulatedFont } from "./fonts.js";
 import { type Rect, intersect } from "./framebuffer.js";
@@ -12,13 +13,7 @@ const STACK_LIMIT = 7;
 const int = (value: number): number => Math.trunc(Number(value)) || 0;
 
 class EmulatedPoco {
-  static PebbleBitmap = class {
-    readonly width = 0;
-    readonly height = 0;
-    constructor(_resource: number) {
-      throw new Error("Poco.PebbleBitmap is not in the browser preview yet. Use the Pebble emulator.");
-    }
-  };
+  static PebbleBitmap = EmulatedBitmap;
 
   readonly Font = EmulatedFont;
   readonly #screen: EmulatedScreen;
@@ -154,8 +149,20 @@ class EmulatedPoco {
     });
   }
 
-  drawBitmap(_bitmap: Bitmap, _x: number, _y: number): void {
-    throw new Error("drawBitmap is not in the browser preview yet. Use the Pebble emulator.");
+  drawBitmap(
+    bitmap: Bitmap,
+    x: number,
+    y: number,
+    sx = 0,
+    sy = 0,
+    sw = bitmap.width - sx,
+    sh = bitmap.height - sy,
+  ): void {
+    const { framebuffer } = this.#screen;
+    const at = this.#rect(x, y, 0, 0);
+    (bitmap as EmulatedBitmap).render(int(sx), int(sy), int(sw), int(sh), (px, py, color, level) => {
+      framebuffer.plot(at.x + px, at.y + py, color, level);
+    });
   }
 }
 
