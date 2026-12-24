@@ -2,8 +2,8 @@
  * Starter typings for the Pebble Alloy runtime.
  *
  * Hand-written from the official examples and guides, and deliberately small:
- * it covers the globals, Poco drawing and buttons. It is the contract the
- * browser emulator (phase 2) will implement, so grow it together with the shims.
+ * it covers the globals, Poco drawing and buttons. It is the contract that the
+ * browser preview (`alloy-emulator`) implements, so grow the two together.
  * The Moddable SDK ships fuller typings; generating this file from those is a
  * later step.
  */
@@ -19,8 +19,16 @@ interface AlloyScreen {
   readonly color: boolean;
 }
 
+interface AlloyTimeEvent {
+  readonly date: Date;
+}
+
 interface AlloyWatchEventMap {
-  secondchange: void;
+  /** Time events also fire once, right after the listener is added. */
+  secondchange: AlloyTimeEvent;
+  minutechange: AlloyTimeEvent;
+  hourchange: AlloyTimeEvent;
+  daychange: AlloyTimeEvent;
   resize: void;
   connected: void;
   health: unknown;
@@ -32,6 +40,10 @@ interface AlloyWatch {
     type: K,
     listener: (event: AlloyWatchEventMap[K]) => void,
   ): void;
+  removeEventListener<K extends keyof AlloyWatchEventMap>(
+    type: K,
+    listener: (event: AlloyWatchEventMap[K]) => void,
+  ): void;
   readonly connected: unknown;
   readonly model: unknown;
   readonly firmwareVersion: unknown;
@@ -39,6 +51,12 @@ interface AlloyWatch {
 
 declare const screen: AlloyScreen;
 declare const watch: AlloyWatch;
+declare const console: { log(...args: unknown[]): void };
+
+declare function setTimeout(callback: () => void, delay?: number): number;
+declare function setInterval(callback: () => void, delay?: number): number;
+declare function clearTimeout(id: number | undefined): void;
+declare function clearInterval(id: number | undefined): void;
 
 interface Math {
   /** XS extension: integer division. */
@@ -53,6 +71,7 @@ declare module "commodetto/Poco" {
 
   export interface Font {
     readonly height: number;
+    readonly ascent: number;
   }
 
   export interface FontConstructor {
@@ -78,14 +97,27 @@ declare module "commodetto/Poco" {
     begin(x?: number, y?: number, width?: number, height?: number): void;
     end(): void;
 
+    /** Limits drawing to an area. Call without arguments to restore the last one. */
+    clip(x: number, y: number, width: number, height: number): void;
+    clip(): void;
+    /** Moves the point that coordinates count from. Call without arguments to restore it. */
+    origin(x: number, y: number): void;
+    origin(): void;
+
+    /** Each channel is 0 to 255; the watch keeps four levels of it. */
     makeColor(r: number, g: number, b: number): Color;
+    /** A Pebble colour name, such as "red" or "cobalt blue". */
+    makeColor(name: string): Color;
 
     fillRectangle(color: Color, x: number, y: number, width: number, height: number): void;
-    drawRoundRect(x: number, y: number, width: number, height: number, color: Color, radius: number, corners?: number): void;
-    frameRoundRect(x: number, y: number, width: number, height: number, color: Color, radius: number, corners?: number): void;
-    drawLine(x1: number, y1: number, x2: number, y2: number, color: Color, thickness: number): void;
-    /** Angles in degrees. */
-    drawCircle(color: Color, cx: number, cy: number, radius: number, startAngle: number, endAngle: number): void;
+    drawPixel(color: Color, x: number, y: number): void;
+    /** Filled. `corners` adds up 1 (top left), 2 (top right), 4 (bottom left), 8 (bottom right). */
+    drawRoundRect(x: number, y: number, width: number, height: number, color: Color, radius?: number, corners?: number): void;
+    /** A one pixel outline. */
+    frameRoundRect(x: number, y: number, width: number, height: number, color: Color, radius?: number): void;
+    drawLine(x1: number, y1: number, x2: number, y2: number, color: Color, thickness?: number): void;
+    /** Filled. Angles in degrees, clockwise from 12 o'clock. */
+    drawCircle(color: Color, cx: number, cy: number, radius: number, startAngle?: number, endAngle?: number): void;
 
     getTextWidth(text: string, font: Font): number;
     drawText(text: string, font: Font, color: Color, x: number, y: number): void;
