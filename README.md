@@ -12,6 +12,7 @@ Status: **phase 5**. The build pipeline and the browser preview work. The previe
 | `packages/alloy-emulator` | Browser stand-ins for `screen`, `watch`, `device`, Poco, buttons, sensors, storage, the network and the phone, plus the preview page |
 | `packages/alloy-types` | Typings for `screen`, `watch`, `device`, Poco, buttons, sensors, storage, the network, messages and the web globals |
 | `template` | A watchface project using them |
+| `skills` | Instructions for coding agents: making an app, looking at it in the preview, and running it in the Pebble emulator. See [skills/README.md](skills/README.md) |
 
 ## Use
 
@@ -36,7 +37,7 @@ npm run emulator                 # ...and install into the emery emulator
 
 The app's own `package.json` must not contain `"type": "module"`: the Pebble SDK writes a CommonJS webpack config into `build/`, and Node would refuse to load it. That is why the Vite config is named `vite.config.mts`.
 
-To add a second app to this repository, list its folder under `workspaces` in the root `package.json`. Otherwise `pebble build` looks for `alloy-types` on npm and fails.
+Apps of your own go in `apps/<name>`. `node skills/pebble-app/scripts/new-app.mjs <name>` makes one from the template, with its own `uuid`; add `--app` for an app with buttons. Run `npm install` in the root afterwards.
 
 ## Plugin options
 
@@ -98,7 +99,7 @@ The values survive a reload; "Reset all" puts them back. `pebble/vibes` shakes t
 
 The preview runs `src/pkjs/index.js` as the phone does, with `Pebble`, `XMLHttpRequest`, `fetch`, `localStorage` and `navigator.geolocation`. `pebble/message` talks to it. Give the class the same `keys`, in the same order, as `pebble.messageKeys` in `package.json`. The Phone group in the panel breaks the connection.
 
-`fetch`, `WebSocket`, `device.network` and location on the watch need Moddable's proxy on the phone. Run `npm install @moddable/pebbleproxy` in the app's folder and put this in `src/pkjs/index.js`:
+`fetch`, `WebSocket`, `device.network` and location on the watch need Moddable's proxy on the phone. Run `npm install @moddable/pebbleproxy -w <name> --install-strategy=nested` in the root, because `pebble build` only finds packages in the app's own `node_modules`. Declare the sites under `usesPermissions` in `package.json`, as [skills/pebble-app/references/phone.md](skills/pebble-app/references/phone.md) shows. Then put this in `src/pkjs/index.js`:
 
 ```js
 const proxy = require("@moddable/pebbleproxy");
