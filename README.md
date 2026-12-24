@@ -2,7 +2,7 @@
 
 Write Pebble Alloy watchfaces and apps in TypeScript, bundled with Vite.
 
-Status: **phase 2**. The build pipeline and the browser preview work; the preview covers drawing and the clock so far.
+Status: **phase 3**. The build pipeline and the browser preview work; the preview covers drawing, the real Pebble fonts, bitmaps and the clock so far.
 
 ## Layout
 
@@ -48,24 +48,34 @@ npm run emulator                 # ...and install into the emery emulator
 
 - `pebble build` on the generated bundle. The Vite half is tested; the Pebble SDK could not be installed where this was scaffolded.
 - `alloy-types` is hand-written from the official examples and covers only what the template needs.
-
-- The preview has not been compared pixel by pixel with a watch or the Pebble emulator.
+- The preview has not been compared with a real watch or the Pebble emulator. One text sample and some rounded rectangles were compared with the test images in PebbleOS: the text was identical, and the rounded corners differed by one shade in a few pixels.
 
 ## Browser preview
 
 `npm run dev` shows the app on a 200x228 canvas, the size of the Pebble Time 2. Drawing goes to a copy of the watch's screen memory, so only its 64 colours can appear. What each call draws was taken from the PebbleOS and Moddable sources.
 
-What differs from the watch:
+### Fonts
 
-- **Fonts** are look-alikes from your computer, so text widths are approximate.
+The preview uses the watch's own font files. They are not in this repository, because PebbleOS has no licence file for some of them. The first `npm run dev` downloads them from the [PebbleOS repository](https://github.com/coredevices/PebbleOS) into `node_modules/.cache/vite-plugin-alloy`, so that run needs internet access. Behind a proxy, set `NODE_USE_ENV_PROXY=1` (Node 22.21 or 24 and later).
+
+A font name or size that the watch does not have is an error that lists the ones it does.
+
+### Bitmaps
+
+List images in `package.json` under `pebble.resources.media`, with the files in `resources/`. `new Poco.PebbleBitmap(1)` is the first entry in that list. File variants such as `sun~color.png` are picked as the SDK does, and colours are reduced to the watch's 64.
+
+### What differs from the watch
+
 - **Smoothed edges** of thick lines and curves can differ by single pixels.
+- **Roboto** is drawn from an outline font by the browser, so single pixels can differ. All other fonts are bitmaps.
+- **Emoji** show as a box.
 - **Memory and speed** are your computer's. Check the real limits in the Pebble emulator.
 
-Not in the preview yet: bitmaps and vector images, buttons and other sensors, `localStorage` and the phone side. Importing a module that is missing shows an error that names it.
+Not in the preview yet: vector images, your own font resources, buttons and other sensors, `localStorage` and the phone side. Importing a module that is missing shows an error that names it.
 
-## Next: phase 3
+## Next: phase 4
 
-The real Pebble fonts, and images from `resources.media`.
+Buttons, touch, battery and the other sensors, with controls next to the canvas.
 
 ## Third-party
 

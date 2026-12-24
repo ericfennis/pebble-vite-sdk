@@ -1,6 +1,8 @@
-import { isAbsolute, relative, resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin, UserConfig } from "vite";
+import { FontStore } from "./fonts.js";
+import { readMedia } from "./media.js";
 
 export interface AlloyOptions {
   /** Watch-side entry file. Default: "src/watch/main.ts". */
@@ -38,6 +40,8 @@ const SHIMS: Record<string, string> = {
 };
 
 const PREVIEW_ID = "virtual:alloy-preview";
+
+const FONTS_URL = "/@alloy/fonts";
 
 const PREVIEW_HTML = `<!doctype html>
 <html lang="en">
@@ -130,14 +134,47 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
       },
     },
 
-    load(id) {
+    async load(id) {
       if (id !== `\0${PREVIEW_ID}`) return;
       const preview = JSON.stringify(emulatorFile("alloy-emulator/preview"));
       const app = JSON.stringify(resolve(root, entry));
-      return `import { startPreview } from ${preview};\nstartPreview(() => import(${app}));\n`;
+      const resources = await readMedia(root);
+      return [
+        `import { startPreview } from ${preview};`,
+        `startPreview({`,
+        `  fontsUrl: ${JSON.stringify(FONTS_URL)},`,
+        `  resources: ${JSON.stringify(resources)},`,
+        `  load: () => import(${app}),`,
+        `});`,
+      ].join("\n");
     },
 
     configureServer(server) {
+      // Vite does not link the resource list or its images to a module, so
+      // changes to them need a push.
+      const manifest = resolve(root, "package.json");
+      const folder = resolve(root, "resources") + sep;
+      server.watcher.on("all", (_event, path) => {
+        const file = resolve(path);
+        if (file !== manifest && !file.startsWith(folder)) return;
+        const { moduleGraph, hot } = server.environments.client;
+        const preview = moduleGraph.getModuleById(`\0${PREVIEW_ID}`);
+        if (!preview) return;
+        moduleGraph.invalidateModule(preview);
+        hot.send({ type: "full-reload" });
+      });
+
+      const fonts = new FontStore(root);
+      server.middlewares.use(FONTS_URL, async (req, res) => {
+        try {
+          const data = await fonts.read((req.url ?? "").split("?")[0]!.slice(1));
+          res.setHeader("Content-Type", "application/octet-stream");
+          res.end(data);
+        } catch (error) {
+          res.statusCode = 502;
+          res.end(`[alloy] ${(error as Error).message}`);
+        }
+      });
       server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split("?")[0];
         if (path !== "/" && path !== "/index.html") return next();

@@ -1,4 +1,6 @@
 /** Builds the preview page and installs the watch's globals on it. */
+import { type Resource, loadBitmaps } from "./bitmaps.js";
+import { loadFonts } from "./fonts.js";
 import { EmulatedScreen } from "./screen.js";
 import { EmulatedWatch } from "./watch.js";
 
@@ -63,8 +65,21 @@ function install(globals: Record<string, unknown>): void {
   Math.idiv ??= (a, b) => Math.trunc(a / b);
 }
 
-/** `load` imports the app, after the globals it relies on are in place. */
-export async function startPreview(load: () => Promise<unknown>): Promise<void> {
+export interface PreviewOptions {
+  /** Where the dev server offers the PebbleOS font files. */
+  fontsUrl: string;
+  resources: Resource[];
+  /** Imports the app, after everything it relies on is in place. */
+  load: () => Promise<unknown>;
+}
+
+async function readFont(url: string): Promise<ArrayBuffer> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(await response.text());
+  return response.arrayBuffer();
+}
+
+export async function startPreview({ fontsUrl, resources, load }: PreviewOptions): Promise<void> {
   const screen = new EmulatedScreen();
   const canvas = element("canvas", { width: screen.width, height: screen.height });
   canvas.setAttribute("role", "img");
@@ -100,6 +115,8 @@ export async function startPreview(load: () => Promise<unknown>): Promise<void> 
   save.addEventListener("click", () => saveImage(canvas));
 
   document.head.append(element("style", { textContent: STYLE }));
+  const status = element("div", { textContent: "Loading the Pebble fonts…" });
+  status.setAttribute("role", "status");
   document.body.append(
     element("div", { className: "watch" }, canvas),
     element(
@@ -109,6 +126,7 @@ export async function startPreview(load: () => Promise<unknown>): Promise<void> 
       ...scales,
       save,
     ),
+    status,
     errors,
   );
 
@@ -126,8 +144,11 @@ export async function startPreview(load: () => Promise<unknown>): Promise<void> 
 
   install({ screen, watch: new EmulatedWatch() });
   try {
+    await Promise.all([loadFonts((file) => readFont(`${fontsUrl}/${file}`)), loadBitmaps(resources)]);
+    status.remove();
     await load();
   } catch (error) {
+    status.remove();
     showError(error);
     throw error;
   }

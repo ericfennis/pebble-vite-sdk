@@ -122,9 +122,10 @@ declare module "commodetto/Poco" {
     getTextWidth(text: string, font: Font): number;
     drawText(text: string, font: Font, color: Color, x: number, y: number): void;
 
-    drawBitmap(bitmap: Bitmap, x: number, y: number): void;
+    /** `sx`, `sy`, `sw` and `sh` pick a part of the bitmap; without them all of it is drawn. */
+    drawBitmap(bitmap: Bitmap, x: number, y: number, sx?: number, sy?: number, sw?: number, sh?: number): void;
 
-    /** A bitmap from `resources.media` in package.json, by resource number. */
+    /** A bitmap from `resources.media` in package.json, by its place in the list, from 1. */
     static PebbleBitmap: new (resource: number) => Bitmap;
   }
 }
