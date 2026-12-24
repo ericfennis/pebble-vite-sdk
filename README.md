@@ -2,15 +2,15 @@
 
 Write Pebble Alloy watchfaces and apps in TypeScript, bundled with Vite.
 
-Status: **phase 3**. The build pipeline and the browser preview work; the preview covers drawing, the real Pebble fonts, bitmaps and the clock so far.
+Status: **phase 4**. The build pipeline and the browser preview work. The preview covers drawing, the real Pebble fonts, bitmaps, the clock, buttons, touch and the sensors.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
 | `packages/vite-plugin-alloy` | Vite plugin: bundles `src/watch/main.ts` into one module at `src/embeddedjs/main.js`, leaving Alloy's own modules as imports |
-| `packages/alloy-emulator` | Browser stand-ins for `screen`, `watch` and `commodetto/Poco`, plus the preview page |
-| `packages/alloy-types` | Starter typings for `screen`, `watch`, Poco and buttons |
+| `packages/alloy-emulator` | Browser stand-ins for `screen`, `watch`, `device`, Poco, buttons and sensors, plus the preview page |
+| `packages/alloy-types` | Typings for `screen`, `watch`, `device`, Poco, buttons, sensors, vibration and health |
 | `template` | A watchface project using them |
 
 ## Use
@@ -48,9 +48,10 @@ The app's own `package.json` must not contain `"type": "module"`: the Pebble SDK
 
 ## Not verified yet
 
-- The built app on a real watch or in the Pebble emulator. `pebble build` succeeds with SDK 4.44 and produces a `.pbw` for emery and gabbro.
-- `alloy-types` is hand-written from the official examples and covers only what the template needs.
-- The preview has not been compared with a real watch or the Pebble emulator. One text sample and some rounded rectangles were compared with the test images in PebbleOS: the text was identical, and the rounded corners differed by one shade in a few pixels.
+- `alloy-types` is hand-written from the official examples and the Moddable sources, and does not cover every module.
+- Buttons, touch and sensors follow the Moddable and PebbleOS sources, but have not been compared with a watch or the Pebble emulator.
+
+The app does build with SDK 4.44 and run in the Pebble emulator. On one test screen, 381 of the 45,600 pixels differed between the emulator and the preview, all of them on smoothed edges and line ends.
 
 ## Browser preview
 
@@ -66,18 +67,41 @@ A font name or size that the watch does not have is an error that lists the ones
 
 List images in `package.json` under `pebble.resources.media`, with the files in `resources/`. `new Poco.PebbleBitmap(1)` is the first entry in that list. File variants such as `sun~color.png` are picked as the SDK does, and colours are reduced to the watch's 64.
 
+### Buttons and touch
+
+Buttons and touch only work in apps, so set `pebble.watchapp.watchface` to `false` in `package.json`. In a watchface, importing `pebble/button` is an error and `device.sensor.Touch.available` is `false`, as on the watch.
+
+Click the buttons beside the screen, or use the arrow keys: left is Back, up is Up, right is Select and down is Down. Repeats, long clicks and multiple clicks have the watch's timing. Back closes the app unless the app listens to it. Press or drag on the screen for touch.
+
+### Sensors and system state
+
+The panel next to the screen sets what the app reads:
+
+| Group | Modules |
+| --- | --- |
+| Battery | `embedded:sensor/Battery` |
+| Phone | `watch.connected` and its event |
+| Motion | `embedded:sensor/Accelerometer`, `embedded:sensor/Compass` |
+| Health | `pebble/health` |
+| System | 12-hour clock, dark mode, quiet time, focus, notifications, and the timeline peek for watchfaces |
+
+The values survive a reload; "Reset all" puts them back. `pebble/vibes` shakes the watch on the page, and `watch.light()` makes it glow.
+
 ### What differs from the watch
 
 - **Smoothed edges** of thick lines and curves can differ by single pixels.
 - **Roboto** is drawn from an outline font by the browser, so single pixels can differ. All other fonts are bitmaps.
 - **Emoji** show as a box.
+- **Health history** is made up from the day's totals in the panel.
+- **The timeline peek** appears in one step, without its animation.
+- **The firmware version** and serial number are placeholders.
 - **Memory and speed** are your computer's. Check the real limits in the Pebble emulator.
 
-Not in the preview yet: vector images, your own font resources, buttons and other sensors, `localStorage` and the phone side. Importing a module that is missing shows an error that names it.
+Not in the preview yet: vector images, your own font resources, the microphone, wakeups, location, `localStorage`, files, the network and the phone side. Importing a module that is missing shows an error that names it.
 
-## Next: phase 4
+## Next: phase 5
 
-Buttons, touch, battery and the other sensors, with controls next to the canvas.
+The phone side: `localStorage`, `fetch`, messages to the phone and location.
 
 ## Third-party
 

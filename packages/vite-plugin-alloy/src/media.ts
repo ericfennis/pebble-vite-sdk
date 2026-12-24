@@ -40,15 +40,22 @@ export function pickVariant(file: string, names: string[]): string {
   return best;
 }
 
-/**
- * The project's `pebble.resources.media`, in the order that numbers them on
- * the watch.
- */
-export async function readMedia(root: string): Promise<Resource[]> {
+interface PebbleManifest {
+  watchapp?: { watchface?: boolean };
+  resources?: { media?: MediaEntry[] };
+}
+
+/** The `pebble` part of the project's package.json. */
+export async function readManifest(root: string): Promise<PebbleManifest> {
   const { pebble } = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as {
-    pebble?: { resources?: { media?: MediaEntry[] } };
+    pebble?: PebbleManifest;
   };
-  const media = (pebble?.resources?.media ?? []).filter(
+  return pebble ?? {};
+}
+
+/** The images in `resources.media`, in the order that numbers them on the watch. */
+export async function readMedia(root: string, pebble: PebbleManifest): Promise<Resource[]> {
+  const media = (pebble.resources?.media ?? []).filter(
     ({ targetPlatforms }) => !targetPlatforms || targetPlatforms.includes(PLATFORM),
   );
   return Promise.all(

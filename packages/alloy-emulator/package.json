@@ -11,6 +11,34 @@
     "./preview": {
       "types": "./dist/preview.d.ts",
       "default": "./dist/preview.js"
+    },
+    "./accelerometer": {
+      "types": "./dist/accelerometer.d.ts",
+      "default": "./dist/accelerometer.js"
+    },
+    "./battery": {
+      "types": "./dist/battery.d.ts",
+      "default": "./dist/battery.js"
+    },
+    "./button": {
+      "types": "./dist/button.d.ts",
+      "default": "./dist/button.js"
+    },
+    "./compass": {
+      "types": "./dist/compass.d.ts",
+      "default": "./dist/compass.js"
+    },
+    "./health": {
+      "types": "./dist/health.d.ts",
+      "default": "./dist/health.js"
+    },
+    "./vibes": {
+      "types": "./dist/vibes.d.ts",
+      "default": "./dist/vibes.js"
+    },
+    "./touch": {
+      "types": "./dist/touch.d.ts",
+      "default": "./dist/touch.js"
     }
   },
   "files": [

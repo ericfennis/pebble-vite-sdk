@@ -5,7 +5,7 @@ import { colorFromName, colorFromRGB } from "./color.js";
 import { EmulatedFont } from "./fonts.js";
 import { type Rect, intersect } from "./framebuffer.js";
 import { ALL_CORNERS, drawLine, fillRadial, fillRect, fillRoundRect, frameRoundRect } from "./raster.js";
-import type { EmulatedScreen } from "./screen.js";
+import { type EmulatedScreen, peekHeight } from "./screen.js";
 
 const STACK_LIMIT = 7;
 
@@ -37,7 +37,7 @@ class EmulatedPoco {
   }
 
   get unobstructed(): Rect {
-    return { x: 0, y: 0, width: this.width, height: this.height };
+    return { x: 0, y: 0, width: this.width, height: this.height - peekHeight() };
   }
 
   #rect(x: number, y: number, width: number, height: number): Rect {
