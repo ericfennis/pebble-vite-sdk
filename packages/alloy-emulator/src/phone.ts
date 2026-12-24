@@ -80,7 +80,7 @@ function makePebble(codes: Record<string, number>): { pebble: object; emit: (typ
       return data.transactionId;
     },
     getActiveWatchInfo: () => ({
-      platform: "emery",
+      platform: device.platform,
       model: "preview",
       language: "en_US",
       firmware: { major: 4, minor: 9, patch: 0, suffix: "" },

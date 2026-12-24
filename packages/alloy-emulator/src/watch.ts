@@ -1,4 +1,5 @@
 import { device } from "./device.js";
+import { WATCHES } from "./watches.js";
 
 const UNITS = { secondchange: 1000, minutechange: 60_000, hourchange: 3_600_000, daychange: 86_400_000 };
 type TimeEvent = keyof typeof UNITS;
@@ -19,8 +20,7 @@ const SLEEP = ["sleepMinutes", "restfulSleepMinutes"] as const;
 
 /** Stands in for the `watch` global: a running clock, and the state set in the preview. */
 export class EmulatedWatch implements AlloyWatch {
-  /** The number of the Pebble Time 2 in PebbleOS. */
-  readonly model = 11;
+  readonly model: number = WATCHES[device.platform].model;
   /** A placeholder; the preview is no particular version. */
   readonly firmwareVersion = { major: 4, minor: 9, patch: 0 };
   readonly launch = { reason: 1, arguments: 0 };

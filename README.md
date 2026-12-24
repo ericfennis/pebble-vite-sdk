@@ -57,11 +57,11 @@ Apps of your own go in `apps/<name>`. `node skills/pebble-app/scripts/new-app.mj
 - `alloy-types` is hand-written from the official examples and the Moddable sources, and does not cover every module.
 - Storage, files, messages, `fetch`, WebSocket, location and the accelerometer gave the same results in the Pebble emulator and the preview, in two test apps. The compass, health and the other sensors follow the sources of SDK 4.44 only. Nothing beyond drawing was compared with a watch.
 
-The app does build with SDK 4.44 and run in the Pebble emulator. On one test screen, 381 of the 45,600 pixels differed between the emulator and the preview, all of them on smoothed edges and line ends.
+The app does build with SDK 4.44 and run in the Pebble emulator. On one test screen, 381 of the 45,600 pixels differed between the emulator and the preview, all of them on smoothed edges and line ends. A watchface with text and filled rectangles gave the same pixels as the emulator on both watches.
 
 ## Browser preview
 
-`npm run dev` shows the app on a 200x228 canvas, the size of the Pebble Time 2. Drawing goes to a copy of the watch's screen memory, so only its 64 colours can appear. What each call draws was taken from the PebbleOS and Moddable sources.
+`npm run dev` shows the app on a canvas with the pixels of the watch: 200x228 for the Pebble Time 2 (emery), 260x260 and round for the Pebble Round 2 (gabbro). Pick the watch under the screen, or put `?watch=gabbro` after the address. The list has the watches in `pebble.targetPlatforms` in `package.json`. Drawing goes to a copy of the watch's screen memory, so only its 64 colours can appear. What each call draws was taken from the PebbleOS and Moddable sources.
 
 ### Fonts
 
@@ -71,7 +71,7 @@ A font name or size that the watch does not have is an error that lists the ones
 
 ### Bitmaps
 
-List images in `package.json` under `pebble.resources.media`, with the files in `resources/`. `new Poco.PebbleBitmap(1)` is the first entry in that list. File variants such as `sun~color.png` are picked as the SDK does, and colours are reduced to the watch's 64.
+List images in `package.json` under `pebble.resources.media`, with the files in `resources/`. `new Poco.PebbleBitmap(1)` is the first entry in that list. File variants such as `sun~color.png` or `sun~round.png` are picked as the SDK does, and colours are reduced to the watch's 64.
 
 ### Buttons and touch
 
@@ -151,7 +151,7 @@ Not in the preview yet: vector images, your own font resources, the microphone, 
 
 ## Next: phase 6
 
-The round Pebble Round 2, wakeups and Piu.
+Wakeups and Piu.
 
 ## Third-party
 
