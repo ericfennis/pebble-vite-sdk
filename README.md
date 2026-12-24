@@ -34,6 +34,8 @@ npm run emulator                 # ...and install into the emery emulator
 - Anything matching `commodetto/*`, `piu/*`, `pebble/*`, `embedded:*`, `Resource`, `qrcode` or `timer` stays an import for the watch to resolve. Add more with the plugin's `external` option.
 - Everything else, including npm packages, is bundled in. One module keeps memory use down on the watch.
 
+The app's own `package.json` must not contain `"type": "module"`: the Pebble SDK writes a CommonJS webpack config into `build/`, and Node would refuse to load it. That is why the Vite config is named `vite.config.mts`.
+
 ## Plugin options
 
 | Option | Default | |
@@ -46,7 +48,7 @@ npm run emulator                 # ...and install into the emery emulator
 
 ## Not verified yet
 
-- `pebble build` on the generated bundle. The Vite half is tested; the Pebble SDK could not be installed where this was scaffolded.
+- The built app on a real watch or in the Pebble emulator. `pebble build` succeeds with SDK 4.44 and produces a `.pbw` for emery and gabbro.
 - `alloy-types` is hand-written from the official examples and covers only what the template needs.
 - The preview has not been compared with a real watch or the Pebble emulator. One text sample and some rounded rectangles were compared with the test images in PebbleOS: the text was identical, and the rounded corners differed by one shade in a few pixels.
 
