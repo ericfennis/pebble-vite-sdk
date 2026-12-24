@@ -134,8 +134,9 @@ class HTTPClient {
     } catch (error) {
       device.emit(
         "problem",
-        `${method} ${url} failed: ${(error as Error).message}. SDK 4.44 does not tell the app: ` +
-          "on the watch this request, and later ones to the same site, wait forever. Use a timeout of your own.",
+        `${method} ${url} failed: ${(error as Error).message}. ` +
+          "With SDK 4.44 the app hears nothing about a failed request: it waits forever, and so do " +
+          "later ones to the same site. Use a timeout of your own.",
       );
       return new Promise(() => {});
     }

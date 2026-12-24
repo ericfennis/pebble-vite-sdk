@@ -21,6 +21,7 @@ Requires Node 20+ and the Pebble SDK 4.44 (`uv tool install pebble-tool && pebbl
 npm install
 npm run dev                      # preview in the browser, reloads on save
 npm run build                    # packages, then the template's watch bundle
+npm run build:preview            # the preview as a page to host, in template/dist
 npm test
 cd template
 npm run pbw                      # vite build && pebble build
@@ -116,6 +117,16 @@ With SDK 4.44 some mistakes give no error on the watch: the app just waits. The 
 - A site cannot be reached. The request never ends, and neither do later ones to that site.
 
 The dev server makes the web requests, because a browser page may not read every site. Only the preview page can use it for that. With `vite --host`, anyone on your network can open that page, and so reach what your computer can reach.
+
+### Host the preview
+
+`npm run build:preview` (or `vite build --mode preview` in the app's folder) writes the preview of your app to `dist/`. Put that folder on any web host, also in a subfolder of a site. To look at it first, run `npx vite preview` in the app's folder. Vite's `--outDir` changes the folder.
+
+The page works like the one of the dev server, with these differences:
+
+- There is no dev server to make web requests, so the app only reaches sites that let other pages read them (CORS). The page says so when a request fails for that reason. On a page with `https`, sites with `http` fail too.
+- Each visitor's browser downloads the fonts from the PebbleOS repository on GitHub. They are not in `dist/`, because PebbleOS has no licence file for some of them.
+- Everything in the app and in `src/pkjs/` is public, including any API key.
 
 ### What differs from the watch
 

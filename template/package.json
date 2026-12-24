@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:preview": "vite build --mode preview",
     "typecheck": "tsc --noEmit",
     "pbw": "vite build && pebble build",
     "emulator": "npm run pbw && pebble install --emulator emery"

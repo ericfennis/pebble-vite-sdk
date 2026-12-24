@@ -10,6 +10,7 @@
     "build:packages": "npm run build -w alloy-emulator && npm run build -w vite-plugin-alloy",
     "dev": "npm run build:packages && npm run dev -w alloy-template",
     "build": "npm run build:packages && npm run build -w alloy-template",
+    "build:preview": "npm run build:packages && npm run build:preview -w alloy-template",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present"
   },
