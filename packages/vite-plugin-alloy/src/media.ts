@@ -16,9 +16,9 @@ export interface Resource {
 }
 
 // What a file name can say after a "~" to be picked for a watch.
-const SHARED_TAGS = ["color", "mic", "strap", "strappower", "compass", "health", "touch"];
+const SHARED_TAGS = ["color", "mic", "compass", "health", "touch"];
 const TAGS: Record<Platform, Set<string>> = {
-  emery: new Set([...SHARED_TAGS, "emery", "rect", "200w", "228h", "speaker"]),
+  emery: new Set([...SHARED_TAGS, "emery", "rect", "200w", "228h", "strap", "strappower", "speaker"]),
   gabbro: new Set([...SHARED_TAGS, "gabbro", "round", "260w", "260h"]),
 };
 
