@@ -5,8 +5,9 @@ import { bytesOf, joinBytes } from "./engine.js";
 import { type Endpoint, link } from "./link.js";
 import { webRequest } from "./web-request.js";
 
-/** The size of the watch's messages, less what it keeps for their headers. */
-const FRAGMENT = 512 - 32;
+/** The size of the watch's messages, unless the app opened larger ones first, and what they need for headers. */
+const SIZE = 512;
+const HEADERS = 32;
 
 const turn = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
 
@@ -42,7 +43,7 @@ class Exchange implements HTTPRequest {
     while (this.#sending) {
       const wrote = new Promise<void>((done) => (this.#wrote = done));
       this.#writable = true;
-      this.options.onWritable?.call(this, this.#sending === true ? FRAGMENT : Math.min(FRAGMENT, this.#sending));
+      this.options.onWritable?.call(this, this.#sending === true ? link.output - HEADERS : Math.min(link.output - HEADERS, this.#sending));
       await wrote;
       await turn();
     }
@@ -57,7 +58,7 @@ class Exchange implements HTTPRequest {
       this.#sending = 0;
     } else {
       const bytes = bytesOf(buffer);
-      if (bytes.byteLength > FRAGMENT) throw new Error("would overflow");
+      if (bytes.byteLength > link.output - HEADERS) throw new Error("would overflow");
       this.#sent.push(bytes.slice());
       if (this.#sending !== true) this.#sending = Math.max(0, this.#sending - bytes.byteLength);
     }
@@ -94,7 +95,7 @@ class HTTPClient {
 
   constructor(options: HTTPClientOptions) {
     this.#options = options;
-    link.open(this.#endpoint);
+    link.open(this.#endpoint, { input: SIZE, output: SIZE });
   }
 
   /** Requests go out one at a time, in order. */
@@ -150,11 +151,12 @@ class HTTPClient {
       if (!headersMask || headersMask.includes(key)) headers.set(key, value.split(":")[0]!);
     }
     onHeaders?.call(exchange, response.status, headers, response.statusText);
-    for (let at = 0; at < content.byteLength; at += FRAGMENT) {
+    const fragment = link.input - HEADERS;
+    for (let at = 0; at < content.byteLength; at += fragment) {
       await turn();
       await link.proxyReady();
       if (this.#closed) return;
-      exchange.receive(content.slice(at, at + FRAGMENT));
+      exchange.receive(content.slice(at, at + fragment));
     }
     await turn();
     if (!this.#closed) onDone?.call(exchange);

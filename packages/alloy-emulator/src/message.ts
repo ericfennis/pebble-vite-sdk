@@ -57,13 +57,15 @@ class Message {
 
   write(message: Map<string | number, MessageValue>): void {
     this.#assertOpen();
-    const packet: Packet = new Map();
-    for (const [key, value] of message) {
-      const code = typeof key === "number" ? key : this.#keys?.get(key);
-      if (code === undefined) throw new Error(this.#keys ? `unmapped key "${key}"` : "no key map");
-      packet.set(code, toWire(value));
-    }
-    link.write(this.#endpoint, packet);
+    link.write(this.#endpoint, () => {
+      const packet: Packet = new Map();
+      for (const [key, value] of message) {
+        const code = typeof key === "number" ? key : this.#keys?.get(key);
+        if (code === undefined) throw new Error(this.#keys ? `unmapped key "${key}"` : "no key map");
+        packet.set(code, toWire(value));
+      }
+      return packet;
+    });
   }
 
   close(): void {
