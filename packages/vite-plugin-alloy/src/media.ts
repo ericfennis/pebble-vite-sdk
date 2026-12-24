@@ -40,7 +40,9 @@ export function pickVariant(file: string, names: string[]): string {
   return best;
 }
 
-interface PebbleManifest {
+export interface PebbleManifest {
+  uuid?: string;
+  messageKeys?: string[] | Record<string, number>;
   watchapp?: { watchface?: boolean };
   resources?: { media?: MediaEntry[] };
 }

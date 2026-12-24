@@ -24,12 +24,15 @@ const DEFAULTS = {
   restfulSleepMinutes: 130,
   activeCalories: 210,
   restingCalories: 900,
+  /** Where the phone says it is. */
+  locationKnown: true,
+  latitude: 37.4419,
+  longitude: -122.143,
+  /** Metres. */
+  accuracy: 20,
   /** A key of `Health.activity`, or "none". */
   activity: "none",
   hour12: false,
-  darkMode: false,
-  quietTime: false,
-  notifications: 0,
   /** The system's notice of an upcoming event, over the bottom of a watchface. */
   timelinePeek: false,
   /** A system window on top of the app. */
@@ -57,6 +60,8 @@ interface Actions {
   healthAlert: void;
   /** The app leaves the screen. */
   close: void;
+  /** Something that goes wrong on the watch without any error; the preview explains it. */
+  problem: string;
 }
 
 type Topics = DeviceState & Actions;
@@ -67,8 +72,6 @@ export class Device {
   watchface = false;
   /** Set while the app listens to the back button, which closes it otherwise. */
   overridesBack = false;
-  /** CSS colour of the backlight. */
-  lightColor = "#fff";
   readonly #state: DeviceState = { ...DEFAULTS };
   readonly #handlers = new Map<keyof Topics, Set<Handler>>();
   #lightHeld = false;

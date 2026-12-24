@@ -3,10 +3,18 @@ import { type Resource, loadBitmaps } from "./bitmaps.js";
 import { listenForTouch, restoreState, sensorPanel, watchButtons } from "./controls.js";
 import { device } from "./device.js";
 import { element } from "./dom.js";
+import { extendEngine } from "./engine.js";
 import { loadFonts } from "./fonts.js";
+import HTTPClient from "./http-client.js";
+import { link } from "./link.js";
+import { type PhoneCode, startPhone } from "./phone.js";
 import { EmulatedScreen, peekHeight } from "./screen.js";
+import { WatchStorage, files, keyValue, openStorage } from "./storage.js";
 import { EmulatedTouch } from "./touch.js";
 import { EmulatedWatch } from "./watch.js";
+import { WatchHeaders, WatchWebSocket, watchFetch } from "./web.js";
+import { useRelay } from "./web-request.js";
+import WebSocketClient from "./websocket-client.js";
 
 const STYLE = `
   :root { color-scheme: dark; }
@@ -25,7 +33,7 @@ const STYLE = `
     padding: 14px; border-radius: 26px; background: #000;
     box-shadow: 0 0 0 2px #3a3d42; transition: box-shadow .2s;
   }
-  .watch.lit { box-shadow: 0 0 0 2px #3a3d42, 0 0 40px 4px color-mix(in srgb, var(--light) 45%, transparent); }
+  .watch.lit { box-shadow: 0 0 0 2px #3a3d42, 0 0 40px 4px #ffffff73; }
   .watch.vibrating { animation: vibrate 60ms linear infinite; }
   @keyframes vibrate { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
   @media (prefers-reduced-motion: reduce) { .watch.vibrating { animation: none; outline: 3px solid #ffaa55; } }
@@ -59,7 +67,9 @@ const STYLE = `
     margin: 0; max-width: min(100%, 640px); box-sizing: border-box; padding: 12px; overflow: auto;
     white-space: pre-wrap; background: #3b1518; color: #ffc9cd; border-radius: 6px;
   }
+  pre.notes { background: #3a2f12; color: #ffe2a8; font: inherit; }
   pre:empty { display: none; }
+  details input[type="number"] { font: inherit; color: inherit; width: 110px; box-sizing: border-box; background: #26282c; border: 1px solid #3a3d42; border-radius: 6px; padding: 4px 8px; }
 `;
 
 /** The largest whole scale that fits, so that every watch pixel stays square. */
@@ -85,22 +95,21 @@ function install(globals: Record<string, unknown>): void {
   for (const [name, value] of Object.entries(globals)) {
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
   }
-  // An extension of the watch's JavaScript engine.
-  Math.idiv ??= (a, b) => Math.trunc(a / b);
-}
-
-/** Says what is wrong, where `undefined` would only give a puzzling error later. */
-function missing(name: string): never {
-  throw new Error(`device.${name} is not in the browser preview yet`);
 }
 
 const deviceGlobal: AlloyDevice = {
   sensor: { Touch: EmulatedTouch },
   info: { serialNumber: "PREVIEW", language: "en_US" },
+  network: {
+    http: { io: HTTPClient, protocol: "http" },
+    https: { io: HTTPClient, protocol: "https" },
+    ws: { io: WebSocketClient, secure: false },
+    wss: { io: WebSocketClient, secure: true },
+  },
+  // The types follow from the arguments, which a cast is needed for.
+  files: files as unknown as AlloyDirectory,
+  keyValue: keyValue as unknown as AlloyDevice["keyValue"],
 };
-for (const name of ["network", "files", "keyValue"]) {
-  Object.defineProperty(deviceGlobal, name, { get: () => missing(name) });
-}
 
 /** Shakes the watch for as long as its motor runs. */
 function showVibration(watch: HTMLElement): void {
@@ -118,13 +127,17 @@ function showVibration(watch: HTMLElement): void {
 function showBacklight(watch: HTMLElement): void {
   device.on("backlight", (on) => {
     watch.classList.toggle("lit", on);
-    watch.style.setProperty("--light", device.lightColor);
   });
 }
 
 export interface PreviewOptions {
   /** Watchfaces get no buttons or touch. */
   watchface: boolean;
+  /** Keeps the storage of apps apart. */
+  uuid: string;
+  phone: PhoneCode;
+  /** Where the dev server makes web requests for the app. */
+  relayUrl: string;
   /** Where the dev server offers the PebbleOS font files. */
   fontsUrl: string;
   resources: Resource[];
@@ -138,7 +151,8 @@ async function readFont(url: string): Promise<ArrayBuffer> {
   return response.arrayBuffer();
 }
 
-export async function startPreview({ watchface, fontsUrl, resources, load }: PreviewOptions): Promise<void> {
+export async function startPreview(options: PreviewOptions): Promise<void> {
+  const { watchface, uuid, phone, relayUrl, fontsUrl, resources, load } = options;
   device.watchface = watchface;
   restoreState();
   const screen = new EmulatedScreen();
@@ -173,6 +187,17 @@ export async function startPreview({ watchface, fontsUrl, resources, load }: Pre
   };
   window.addEventListener("error", (event) => showError(event.error ?? event.message));
   window.addEventListener("unhandledrejection", (event) => showError(event.reason));
+
+  // What goes wrong on the watch without an error.
+  const notes = element("pre", { className: "notes" });
+  notes.setAttribute("role", "status");
+  const told = new Set<string>();
+  device.on("problem", (problem) => {
+    if (told.has(problem)) return;
+    told.add(problem);
+    console.warn(problem);
+    notes.textContent = [...told].join("\n\n");
+  });
 
   const scales = [1, 2, 3, 4].map((scale) => {
     const button = element("button", { type: "button", textContent: `${scale}×` });
@@ -219,6 +244,7 @@ export async function startPreview({ watchface, fontsUrl, resources, load }: Pre
     element("div", { className: "bar" }, element("span", { textContent: kind })),
     status,
     errors,
+    notes,
   );
   document.body.append(main, sensorPanel());
 
@@ -245,11 +271,28 @@ export async function startPreview({ watchface, fontsUrl, resources, load }: Pre
     main.append(status);
   });
 
-  install({ screen, watch: new EmulatedWatch(), device: deviceGlobal });
+  // Takes the browser's own localStorage, before the app's replaces it.
+  openStorage(uuid, window.localStorage);
+  useRelay(relayUrl);
+  extendEngine();
+  install({
+    screen,
+    watch: new EmulatedWatch(),
+    device: deviceGlobal,
+    localStorage: new WatchStorage(),
+    fetch: watchFetch,
+    Headers: WatchHeaders,
+    WebSocket: WatchWebSocket,
+  });
   try {
     await Promise.all([loadFonts((file) => readFont(`${fontsUrl}/${file}`)), loadBitmaps(resources)]);
     status.remove();
-    await load();
+    const app = load();
+    // The phone starts later than the watch, so its first message finds the app ready. The app can
+    // also wait for the phone while it loads.
+    const patience = new Promise((done) => setTimeout(done, 2000));
+    void Promise.race([app.catch(() => {}), link.used, patience]).then(() => startPhone(phone));
+    await app;
   } catch (error) {
     status.remove();
     showError(error);

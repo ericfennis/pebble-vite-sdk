@@ -9,7 +9,6 @@ const open = new Set<unknown>();
 const turn = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180);
 
 class Compass extends Sensor<CompassSample> {
-  static readonly available = true;
   #filter = 0;
   #reported = 0;
 
@@ -35,8 +34,9 @@ class Compass extends Sensor<CompassSample> {
     if (filter !== undefined) this.#filter = Math.trunc(filter);
   }
 
+  /** The watch counts counterclockwise. */
   protected read(): CompassSample {
-    return { heading: device.state.heading % 360 };
+    return { heading: (360 - device.state.heading) % 360 };
   }
 }
 

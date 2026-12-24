@@ -2,6 +2,7 @@
 import { type ButtonName, type DeviceState, device } from "./device.js";
 import { element } from "./dom.js";
 import type { EmulatedScreen } from "./screen.js";
+import { clearStorage } from "./storage.js";
 
 type KeysOf<T> = { [K in keyof DeviceState]: DeviceState[K] extends T ? K : never }[keyof DeviceState];
 
@@ -49,6 +50,37 @@ function action(label: string, run: () => void): HTMLElement {
   return button;
 }
 
+function numberField(label: string, key: KeysOf<number>, min: number, max: number): HTMLElement {
+  const input = element("input", { type: "number", min: `${min}`, max: `${max}`, step: "any" });
+  input.value = `${device.state[key]}`;
+  input.addEventListener("change", () => {
+    if (input.value && input.checkValidity()) change(key, input.valueAsNumber);
+  });
+  device.on(key, () => (input.value = `${device.state[key]}`));
+  return element("label", { className: "row" }, label, input);
+}
+
+function ownLocation(): HTMLElement {
+  const button = action("Use my location", () => {
+    // A phone on the network gets this page without https, where browsers offer no location.
+    if (!navigator.geolocation) {
+      button.textContent = "No location here";
+      return;
+    }
+    button.textContent = "Looking…";
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        button.textContent = "Use my location";
+        change("latitude", coords.latitude);
+        change("longitude", coords.longitude);
+        change("accuracy", Math.round(coords.accuracy));
+      },
+      () => (button.textContent = "No location here"),
+    );
+  });
+  return element("div", { className: "row" }, button);
+}
+
 function activityPicker(): HTMLElement {
   const names = { none: "None", sleep: "Sleep", restfulSleep: "Restful sleep", walk: "Walk", run: "Run", openWorkout: "Workout" };
   const select = element(
@@ -74,6 +106,15 @@ export function sensorPanel(): HTMLElement {
       true,
       checkbox("Connected", "phoneConnected"),
       checkbox("App's JavaScript running", "pebblekitConnected"),
+    ),
+    group(
+      "Location",
+      false,
+      checkbox("The phone knows where it is", "locationKnown"),
+      numberField("Latitude", "latitude", -90, 90),
+      numberField("Longitude", "longitude", -180, 180),
+      numberField("Accuracy (m)", "accuracy", 0, 100000),
+      ownLocation(),
     ),
     group(
       "Motion",
@@ -105,12 +146,13 @@ export function sensorPanel(): HTMLElement {
       "System",
       false,
       checkbox("12-hour clock", "hour12"),
-      checkbox("Dark mode", "darkMode"),
-      checkbox("Quiet time", "quietTime"),
       checkbox("Something covers the app", "covered"),
       ...(device.watchface ? [checkbox("Timeline peek", "timelinePeek")] : []),
-      slider("Notifications", "notifications", 0, 20),
     ),
+    action("Clear the app's storage", () => {
+      clearStorage();
+      location.reload();
+    }),
     action("Reset all", () => {
       sessionStorage.removeItem(STORAGE_KEY);
       location.reload();

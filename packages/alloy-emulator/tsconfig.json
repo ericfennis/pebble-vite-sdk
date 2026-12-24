@@ -9,7 +9,7 @@
     "rootDir": "src",
     "skipLibCheck": true,
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["alloy-types"]
+    "types": ["alloy-types/core"]
   },
   "include": ["src"]
 }

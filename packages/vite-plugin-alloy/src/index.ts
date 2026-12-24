@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import type { Plugin, UserConfig } from "vite";
 import { FontStore } from "./fonts.js";
 import { readManifest, readMedia } from "./media.js";
+import { bundlePhoneCode } from "./pkjs.js";
+import { relay } from "./relay.js";
 
 export interface AlloyOptions {
   /** Watch-side entry file. Default: "src/watch/main.ts". */
@@ -37,18 +39,24 @@ export const ALLOY_EXTERNALS: (string | RegExp)[] = [
 /** Watch modules the browser preview can stand in for. */
 const SHIMS: Record<string, string> = {
   "commodetto/Poco": "alloy-emulator/poco",
+  "embedded:network/http/client": "alloy-emulator/http-client",
+  "embedded:network/websocket/client": "alloy-emulator/websocket-client",
   "embedded:sensor/Accelerometer": "alloy-emulator/accelerometer",
   "embedded:sensor/Battery": "alloy-emulator/battery",
   "embedded:sensor/Compass": "alloy-emulator/compass",
+  "embedded:sensor/Location": "alloy-emulator/location",
   "embedded:sensor/Touch/pebble": "alloy-emulator/touch",
+  "embedded:storage/files": "alloy-emulator/files",
   "pebble/button": "alloy-emulator/button",
   "pebble/health": "alloy-emulator/health",
+  "pebble/message": "alloy-emulator/message",
   "pebble/vibes": "alloy-emulator/vibes",
 };
 
 const PREVIEW_ID = "virtual:alloy-preview";
 
 const FONTS_URL = "/@alloy/fonts";
+const RELAY_URL = "/@alloy/http";
 
 const PREVIEW_HTML = `<!doctype html>
 <html lang="en">
@@ -132,6 +140,9 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
         if (id === PREVIEW_ID) return `\0${PREVIEW_ID}`;
         const shim = SHIMS[id];
         if (shim) return emulatorFile(shim);
+        if (id === "embedded:storage/key-value") {
+          this.error(`[alloy] "${id}" cannot be imported on the watch. Use device.keyValue.open().`);
+        }
         if (matches(id, externals)) {
           this.error(
             `[alloy] "${id}" only exists on the watch; the browser preview does not ` +
@@ -147,10 +158,20 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
       const app = JSON.stringify(resolve(root, entry));
       const manifest = await readManifest(root);
       const resources = await readMedia(root, manifest);
+      const phone = {
+        messageKeys: manifest.messageKeys ?? [],
+        ...(await bundlePhoneCode(root).then(
+          (code) => ({ code }),
+          (error: Error) => ({ error: error.message }),
+        )),
+      };
       return [
         `import { startPreview } from ${preview};`,
         `startPreview({`,
         `  watchface: ${manifest.watchapp?.watchface === true},`,
+        `  uuid: ${JSON.stringify(manifest.uuid ?? "")},`,
+        `  phone: ${JSON.stringify(phone)},`,
+        `  relayUrl: ${JSON.stringify(RELAY_URL)},`,
         `  fontsUrl: ${JSON.stringify(FONTS_URL)},`,
         `  resources: ${JSON.stringify(resources)},`,
         `  load: () => import(${app}),`,
@@ -159,19 +180,21 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
     },
 
     configureServer(server) {
-      // Vite does not link the resource list or its images to a module, so
-      // changes to them need a push.
+      // Vite does not link package.json, the images or the phone's code to a
+      // module, so changes to them need a push.
       const manifest = resolve(root, "package.json");
-      const folder = resolve(root, "resources") + sep;
+      const folders = ["resources", "src/pkjs"].map((folder) => resolve(root, folder) + sep);
       server.watcher.on("all", (_event, path) => {
         const file = resolve(path);
-        if (file !== manifest && !file.startsWith(folder)) return;
+        if (file !== manifest && !folders.some((folder) => file.startsWith(folder))) return;
         const { moduleGraph, hot } = server.environments.client;
         const preview = moduleGraph.getModuleById(`\0${PREVIEW_ID}`);
         if (!preview) return;
         moduleGraph.invalidateModule(preview);
         hot.send({ type: "full-reload" });
       });
+
+      server.middlewares.use(RELAY_URL, (req, res) => void relay(req, res));
 
       const fonts = new FontStore(root);
       server.middlewares.use(FONTS_URL, async (req, res) => {
