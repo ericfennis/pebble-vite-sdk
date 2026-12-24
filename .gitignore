@@ -4,5 +4,5 @@ build/
 .lock-waf*
 *.pbw
 
-# Vite writes the watch bundle here; the source lives in src/watch/
-template/src/embeddedjs/main.js
+# Vite writes the watch bundles here; the source lives in src/watch/
+**/src/embeddedjs/main.js
