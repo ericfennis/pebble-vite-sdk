@@ -2,7 +2,7 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin, UserConfig } from "vite";
 import { FontStore } from "./fonts.js";
-import { readMedia } from "./media.js";
+import { readManifest, readMedia } from "./media.js";
 
 export interface AlloyOptions {
   /** Watch-side entry file. Default: "src/watch/main.ts". */
@@ -37,6 +37,13 @@ export const ALLOY_EXTERNALS: (string | RegExp)[] = [
 /** Watch modules the browser preview can stand in for. */
 const SHIMS: Record<string, string> = {
   "commodetto/Poco": "alloy-emulator/poco",
+  "embedded:sensor/Accelerometer": "alloy-emulator/accelerometer",
+  "embedded:sensor/Battery": "alloy-emulator/battery",
+  "embedded:sensor/Compass": "alloy-emulator/compass",
+  "embedded:sensor/Touch/pebble": "alloy-emulator/touch",
+  "pebble/button": "alloy-emulator/button",
+  "pebble/health": "alloy-emulator/health",
+  "pebble/vibes": "alloy-emulator/vibes",
 };
 
 const PREVIEW_ID = "virtual:alloy-preview";
@@ -138,10 +145,12 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
       if (id !== `\0${PREVIEW_ID}`) return;
       const preview = JSON.stringify(emulatorFile("alloy-emulator/preview"));
       const app = JSON.stringify(resolve(root, entry));
-      const resources = await readMedia(root);
+      const manifest = await readManifest(root);
+      const resources = await readMedia(root, manifest);
       return [
         `import { startPreview } from ${preview};`,
         `startPreview({`,
+        `  watchface: ${manifest.watchapp?.watchface === true},`,
         `  fontsUrl: ${JSON.stringify(FONTS_URL)},`,
         `  resources: ${JSON.stringify(resources)},`,
         `  load: () => import(${app}),`,
