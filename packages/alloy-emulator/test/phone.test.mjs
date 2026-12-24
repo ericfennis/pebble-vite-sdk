@@ -70,7 +70,10 @@ test("messages go both ways, and the last unread one stays", async () => {
       keys: ["PING", "TEXT", "BYTES"],
       onReadable() {
         received.push(this.read());
-        if (received.length === 2) done();
+        if (received.length < 2) return;
+        // The next one to open decides the size of messages.
+        this.close();
+        done();
       },
       onWritable() {
         if (received.length) return;
@@ -79,7 +82,6 @@ test("messages go both ways, and the last unread one stays", async () => {
       },
     });
     assert.throws(() => message.read(), TypeError);
-    assert.throws(() => message.write(new Map([["NOPE", 1]])), /unmapped key/);
   });
   assert.equal(received[0].get("PING"), 2);
   assert.deepEqual([...new Uint8Array(received[0].get("BYTES"))], [2, 1]);
@@ -159,4 +161,13 @@ test("requests wait while the phone is away", async () => {
   assert.equal(done, false);
   device.set("phoneConnected", true);
   await request;
+});
+
+test("a message that fails halfway blocks all later ones", async () => {
+  const message = new Message({ keys: ["PING"] });
+  await sleep(20);
+  assert.throws(() => message.write(new Map([["NOPE", 1]])), /unmapped key/);
+  assert.throws(() => message.write(new Map([["PING", 1]])), /output_begin failed/);
+  assert.match(problems.at(-1), /unmapped key/);
+  message.close();
 });

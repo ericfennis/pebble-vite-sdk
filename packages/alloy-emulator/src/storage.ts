@@ -192,7 +192,7 @@ function filePaths(): string[] {
     .map((key) => key.slice(start.length));
 }
 
-const isDirectory = (path: string): boolean => filePaths().some((name) => name.startsWith(path.replace(/\/?$/, "/")));
+const isDirectory = (path: string): boolean => filePaths().some((name) => name.startsWith(`${path}/`));
 
 class Status {
   constructor(
@@ -214,9 +214,11 @@ class Status {
 class WatchFile {
   readonly #path: string;
   readonly #bytes: Uint8Array;
+  readonly #overwriting: boolean;
   #open = true;
 
-  constructor(path: string, bytes: Uint8Array) {
+  constructor(path: string, bytes: Uint8Array, overwriting = false) {
+    this.#overwriting = overwriting;
     this.#path = path;
     this.#bytes = bytes;
     openFiles.add(path);
@@ -224,18 +226,18 @@ class WatchFile {
 
   read(target: number | ArrayBuffer | ArrayBufferView, position = 0): ArrayBuffer | number {
     this.#check();
-    if (typeof target === "number") return this.#bytes.slice(position, position + target).buffer as ArrayBuffer;
+    if (typeof target === "number") return this.#part(position, target).slice().buffer as ArrayBuffer;
     const into = bytesOf(target);
-    const part = this.#bytes.subarray(position, position + into.byteLength);
-    into.set(part);
-    return part.byteLength;
+    into.set(this.#part(position, into.byteLength));
+    return into.byteLength;
   }
 
   write(data: ArrayBuffer | ArrayBufferView, position = 0): void {
     this.#check();
     const bytes = bytesOf(data);
-    if (position + bytes.byteLength > this.#bytes.byteLength) throw new Error("write past end of file");
-    if (bytes.some((byte, i) => byte !== (byte & this.#bytes[position + i]!))) {
+    // The watch reads first, to see whether the write can succeed.
+    const before = this.#part(position, bytes.byteLength);
+    if (bytes.some((byte, i) => byte !== (byte & before[i]!))) {
       throw new Error("NOR write would fail: this part of the file was written before; delete the file to start over");
     }
     this.#bytes.set(bytes, position);
@@ -258,6 +260,15 @@ class WatchFile {
     this.#open = false;
   }
 
+  #part(position: number, length: number): Uint8Array {
+    if (this.#overwriting) {
+      throw failed(-4, 'SDK 4.44 cannot read or write a file opened with "overwrite"; delete it and open it with "w+"');
+    }
+    const { byteLength } = this.#bytes;
+    if (position < 0 || position + length > byteLength) throw failed(-8, `the file is only ${byteLength} bytes`);
+    return this.#bytes.subarray(position, position + length);
+  }
+
   #check(): void {
     if (!this.#open) throw new Error("the file is closed");
   }
@@ -270,6 +281,7 @@ export interface OpenFileOptions {
   size?: number;
 }
 
+/** The path of a directory goes in front of names as it is, so it needs a slash at the end. */
 export class Directory {
   readonly #root: string;
 
@@ -282,22 +294,22 @@ export class Directory {
     if (size < 0) throw new Error("invalid size");
     const full = this.#root + checkPath(path);
     if (!full || full.endsWith("/")) throw new Error("not a file");
-    if (openFiles.has(full)) throw failed(-16, `"${full}" is already open`);
+    if (openFiles.has(full)) throw failed(-11, `"${full}" is already open`);
 
     const saved = native().getItem(fileKey(full));
     // A file that exists keeps its size and contents, also with "w+".
     if (saved !== null && mode !== "overwrite") return new WatchFile(full, decode(saved));
-    if (mode === "r") throw failed(-2, `there is no file "${full}"`);
-    if (!size) throw failed(-22, "a new file needs a size");
+    if (mode === "r") throw failed(-9, `there is no file "${full}"`);
+    if (!size) throw failed(-4, "a new file needs a size");
     const bytes = new Uint8Array(size).fill(0xff);
     native().setItem(fileKey(full), encode(bytes));
-    return new WatchFile(full, bytes);
+    return new WatchFile(full, bytes, mode === "overwrite");
   }
 
   openDirectory({ path }: { path: string }): Directory {
     const full = this.#root + checkPath(path);
     if (native().getItem(fileKey(full)) !== null) throw new Error("not a directory");
-    return new Directory(full.replace(/([^/])$/, "$1/"));
+    return new Directory(full);
   }
 
   /** Always succeeds: a directory only exists while it holds a file. */
@@ -310,7 +322,7 @@ export class Directory {
   /** False when there is no such file. */
   delete(path: string): boolean {
     const full = this.#root + checkPath(path);
-    if (openFiles.has(full)) throw new Error("file is open");
+    if (openFiles.has(full)) throw failed(-11, `"${full}" is open`);
     if (native().getItem(fileKey(full)) === null) {
       if (isDirectory(full)) throw new Error("non-empty directory");
       return false;
@@ -324,13 +336,13 @@ export class Directory {
     const full = this.#root + checkPath(path);
     if (!path) return new Status(2);
     const saved = native().getItem(fileKey(full));
-    if (saved !== null) return new Status(1, decode(saved).byteLength);
+    if (saved !== null) return new Status(1, openFiles.has(full) ? undefined : decode(saved).byteLength);
     return new Status(isDirectory(full) ? 2 : 0);
   }
 
   /** The names in a directory, without those in its own directories. */
   scan(path = ""): IterableIterator<string> {
-    const full = (this.#root + checkPath(path)).replace(/([^/])$/, "$1/");
+    const full = this.#root + checkPath(path);
     const inside = filePaths().filter((name) => name.startsWith(full));
     return new Set(inside.map((name) => name.slice(full.length).split("/")[0]!)).values();
   }

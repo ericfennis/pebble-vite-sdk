@@ -1,7 +1,8 @@
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { readFile } from "node:fs/promises";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin, UserConfig } from "vite";
-import { FontStore } from "./fonts.js";
+import { FONT_SOURCE, FontStore } from "./fonts.js";
 import { readManifest, readMedia } from "./media.js";
 import { bundlePhoneCode } from "./pkjs.js";
 import { relay } from "./relay.js";
@@ -58,6 +59,9 @@ const PREVIEW_ID = "virtual:alloy-preview";
 const FONTS_URL = "/@alloy/fonts";
 const RELAY_URL = "/@alloy/http";
 
+/** `vite build --mode preview` makes a page to host, instead of the watch bundle. */
+const HOSTED_MODE = "preview";
+
 const PREVIEW_HTML = `<!doctype html>
 <html lang="en">
   <head>
@@ -66,7 +70,7 @@ const PREVIEW_HTML = `<!doctype html>
     <title>Watch preview</title>
   </head>
   <body>
-    <script type="module" src="/@id/${PREVIEW_ID}"></script>
+    <script type="module">import "${PREVIEW_ID}";</script>
   </body>
 </html>
 `;
@@ -82,15 +86,33 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
   const outDir = options.outDir ?? "src/embeddedjs";
   const externals = [...ALLOY_EXTERNALS, ...(options.external ?? [])];
   let root = process.cwd();
-  let serving = false;
+  /** The page is what Vite serves or builds; otherwise it is the watch bundle. */
+  let previewing = false;
+  let hosting = false;
+  let page = "";
 
   return {
     name: "vite-plugin-alloy",
 
-    config(user, { command }): UserConfig | undefined {
+    config(user, { command, mode, isPreview }): UserConfig | undefined {
+      // `vite preview` shows the hosted page, which needs nothing from here.
+      if (isPreview) return;
       root = resolve(user.root ?? process.cwd());
-      serving = command === "serve";
-      if (serving) {
+      hosting = command === "build" && mode === HOSTED_MODE;
+      previewing = command === "serve" || hosting;
+      page = join(root, "index.html");
+      if (hosting) {
+        return {
+          // Relative links, so that the page also works in a subfolder of a site.
+          base: user.base ?? "./",
+          build: {
+            target: "esnext",
+            outDir: user.build?.outDir ?? "dist",
+            rollupOptions: { input: page },
+          },
+        };
+      }
+      if (previewing) {
         return {
           // The plugin serves the only page there is.
           appType: "custom",
@@ -136,7 +158,9 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
     resolveId: {
       order: "pre",
       handler(id) {
-        if (!serving) return;
+        if (!previewing) return;
+        // There is no such file; `load` has its contents.
+        if (hosting && id === page) return page;
         if (id === PREVIEW_ID) return `\0${PREVIEW_ID}`;
         const shim = SHIMS[id];
         if (shim) return emulatorFile(shim);
@@ -153,16 +177,32 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
     },
 
     async load(id) {
+      if (hosting && id === page) return PREVIEW_HTML;
       if (id !== `\0${PREVIEW_ID}`) return;
       const preview = JSON.stringify(emulatorFile("alloy-emulator/preview"));
       const app = JSON.stringify(resolve(root, entry));
       const manifest = await readManifest(root);
       const resources = await readMedia(root, manifest);
+      const list = await Promise.all(
+        resources.map(async ({ type, name, url }) => {
+          let address = JSON.stringify(url);
+          if (hosting) {
+            const file = decodeURI(url);
+            const source = await readFile(join(root, file));
+            const reference = this.emitFile({ type: "asset", name: basename(file), source });
+            address = `import.meta.ROLLUP_FILE_URL_${reference}`;
+          }
+          return `{ type: ${JSON.stringify(type)}, name: ${JSON.stringify(name)}, url: ${address} }`;
+        }),
+      );
       const phone = {
         messageKeys: manifest.messageKeys ?? [],
         ...(await bundlePhoneCode(root).then(
           (code) => ({ code }),
-          (error: Error) => ({ error: error.message }),
+          (error: Error) => {
+            if (hosting) throw error;
+            return { error: error.message };
+          },
         )),
       };
       return [
@@ -171,9 +211,11 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
         `  watchface: ${manifest.watchapp?.watchface === true},`,
         `  uuid: ${JSON.stringify(manifest.uuid ?? "")},`,
         `  phone: ${JSON.stringify(phone)},`,
-        `  relayUrl: ${JSON.stringify(RELAY_URL)},`,
-        `  fontsUrl: ${JSON.stringify(FONTS_URL)},`,
-        `  resources: ${JSON.stringify(resources)},`,
+        // A hosted page has no server behind it. It takes the fonts from
+        // GitHub, because not all of them may be copied to other sites.
+        `  relayUrl: ${JSON.stringify(hosting ? undefined : RELAY_URL)},`,
+        `  fontsUrl: ${JSON.stringify(hosting ? FONT_SOURCE : FONTS_URL)},`,
+        `  resources: [${list}],`,
         `  load: () => import(${app}),`,
         `});`,
       ].join("\n");
@@ -221,6 +263,7 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
     },
 
     generateBundle(_, bundle) {
+      if (hosting) return;
       const chunks = Object.values(bundle).filter((f) => f.type === "chunk");
       if (chunks.length !== 1) {
         this.error(`[alloy] expected one output module, got ${chunks.length}`);

@@ -22,6 +22,7 @@ Requires Node 20+ and the Pebble SDK 4.44 (`uv tool install pebble-tool && pebbl
 npm install
 npm run dev                      # preview in the browser, reloads on save
 npm run build                    # packages, then the template's watch bundle
+npm run build:preview            # the preview as a page to host, in template/dist
 npm test
 cd template
 npm run pbw                      # vite build && pebble build
@@ -37,7 +38,7 @@ npm run emulator                 # ...and install into the emery emulator
 
 The app's own `package.json` must not contain `"type": "module"`: the Pebble SDK writes a CommonJS webpack config into `build/`, and Node would refuse to load it. That is why the Vite config is named `vite.config.mts`.
 
-Apps of your own go in `apps/<name>`. `node skills/pebble-app/scripts/new-app.mjs <name>` makes one from the template, with its own `uuid`; add `--app` for an app with buttons. Run `npm install` in the root afterwards.
+Apps of your own go in `apps/<name>`. `node skills/pebble-app/scripts/new-app.mjs <name>` makes one from the template, with its own `uuid`; add `--app` for an app with buttons. Run `npm install` in the root afterwards. The folder must be under `workspaces` in the root `package.json`, which `apps/*` is; otherwise `pebble build` looks for `alloy-types` on npm and fails. The `.npmrc` makes npm keep the dependencies of an app in the app's own `node_modules`, which is where `pebble build` looks.
 
 ## Plugin options
 
@@ -52,7 +53,7 @@ Apps of your own go in `apps/<name>`. `node skills/pebble-app/scripts/new-app.mj
 ## Not verified yet
 
 - `alloy-types` is hand-written from the official examples and the Moddable sources, and does not cover every module.
-- Sensors, storage, the network, messages and location follow the sources of SDK 4.44, but have not been compared with a watch or the Pebble emulator. Buttons and touch were tried in the Pebble emulator with one small app.
+- Storage, files, messages, `fetch`, WebSocket, location and the accelerometer gave the same results in the Pebble emulator and the preview, in two test apps. The compass, health and the other sensors follow the sources of SDK 4.44 only. Nothing beyond drawing was compared with a watch.
 
 The app does build with SDK 4.44 and run in the Pebble emulator. On one test screen, 381 of the 45,600 pixels differed between the emulator and the preview, all of them on smoothed edges and line ends.
 
@@ -93,7 +94,7 @@ The values survive a reload; "Reset all" puts them back. `pebble/vibes` shakes t
 
 ### Storage
 
-`localStorage`, `device.keyValue` and `device.files` keep their contents in the browser, per app `uuid`. "Clear the app's storage" in the panel empties them. The watch's limits apply: 2045 bytes for a value, 8 KB for a store, and files with a fixed size in which each part can be written once.
+`localStorage`, `device.keyValue` and `device.files` keep their contents in the browser, per app `uuid`. "Clear the app's storage" in the panel empties them. The watch's limits apply: 2045 bytes for a value, 8 KB for a store, and files with a fixed size in which each part can be written once. Reading past the end of a file is an error.
 
 ### The phone
 
@@ -110,13 +111,27 @@ Pebble.addEventListener("appmessage", (event) => {
 });
 ```
 
-With SDK 4.44 some mistakes give no error on the watch: the app just waits. The preview waits too, and says why under the screen:
+The phone also needs a permission for each site and for location, under `pebble.usesPermissions` in `package.json`. The preview does not check it. [skills/pebble-app/references/phone.md](skills/pebble-app/references/phone.md) shows how.
+
+With SDK 4.44 some things go wrong on the watch without a clear error. The same happens in the preview, which says why under the screen:
 
 - The phone's JavaScript never answers the watch, so the app cannot send messages.
 - The proxy is missing, so requests and location never start.
+- A message has a key that is not in `keys`. After that error the app cannot send anything anymore.
+- WebSocket text with letters such as é arrives garbled, because of a mistake in the proxy.
 - A site cannot be reached. The request never ends, and neither do later ones to that site.
 
 The dev server makes the web requests, because a browser page may not read every site. Only the preview page can use it for that. With `vite --host`, anyone on your network can open that page, and so reach what your computer can reach.
+
+### Host the preview
+
+`npm run build:preview` (or `vite build --mode preview` in the app's folder) writes the preview of your app to `dist/`. Put that folder on any web host, also in a subfolder of a site. To look at it first, run `npx vite preview` in the app's folder. Vite's `--outDir` changes the folder.
+
+The page works like the one of the dev server, with these differences:
+
+- There is no dev server to make web requests, so the app only reaches sites that let other pages read them (CORS). The page says so when a request fails for that reason. On a page with `https`, sites with `http` fail too.
+- Each visitor's browser downloads the fonts from the PebbleOS repository on GitHub. They are not in `dist/`, because PebbleOS has no licence file for some of them.
+- Everything in the app and in `src/pkjs/` is public, including any API key.
 
 ### What differs from the watch
 
@@ -127,6 +142,7 @@ The dev server makes the web requests, because a browser page may not read every
 - **The timeline peek** appears in one step, without its animation.
 - **The firmware version** and serial number are placeholders.
 - **The proxy** is the preview's own version. It skips the messages between watch and phone, so requests are faster than on the watch.
+- **Globals** of the browser that the watch lacks, such as `TextEncoder` and `btoa`, also work in the preview. `npm run typecheck` finds them.
 - **Memory and speed** are your computer's. Check the real limits in the Pebble emulator.
 
 Not in the preview yet: vector images, your own font resources, the microphone, wakeups, the `timer` module, Piu and the settings page of an app. Importing a module that is missing shows an error that names it.

@@ -1,10 +1,8 @@
 /** The watch's `fetch`, `Headers` and `WebSocket`, which do less than the browser's. */
 import HTTPClient from "./http-client.js";
 import { bytesOf, joinBytes, toBytes, toText } from "./engine.js";
-import { NativeWebSocket } from "./web-request.js";
+import { NativeWebSocket, nativeFetch } from "./web-request.js";
 import WebSocketClient from "./websocket-client.js";
-
-const nativeFetch = globalThis.fetch?.bind(globalThis);
 
 export class WatchHeaders extends Map<string, string> {
   override delete(key: string): boolean {

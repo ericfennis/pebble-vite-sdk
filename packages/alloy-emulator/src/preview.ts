@@ -13,7 +13,7 @@ import { WatchStorage, files, keyValue, openStorage } from "./storage.js";
 import { EmulatedTouch } from "./touch.js";
 import { EmulatedWatch } from "./watch.js";
 import { WatchHeaders, WatchWebSocket, watchFetch } from "./web.js";
-import { useRelay } from "./web-request.js";
+import { nativeFetch, useRelay } from "./web-request.js";
 import WebSocketClient from "./websocket-client.js";
 
 const STYLE = `
@@ -136,9 +136,9 @@ export interface PreviewOptions {
   /** Keeps the storage of apps apart. */
   uuid: string;
   phone: PhoneCode;
-  /** Where the dev server makes web requests for the app. */
-  relayUrl: string;
-  /** Where the dev server offers the PebbleOS font files. */
+  /** Where the dev server makes web requests for the app, if there is one. */
+  relayUrl?: string;
+  /** Where the PebbleOS font files are. */
   fontsUrl: string;
   resources: Resource[];
   /** Imports the app, after everything it relies on is in place. */
@@ -146,7 +146,7 @@ export interface PreviewOptions {
 }
 
 async function readFont(url: string): Promise<ArrayBuffer> {
-  const response = await fetch(url);
+  const response = await nativeFetch(url);
   if (!response.ok) throw new Error(await response.text());
   return response.arrayBuffer();
 }

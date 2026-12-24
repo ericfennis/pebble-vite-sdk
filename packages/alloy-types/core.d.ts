@@ -96,6 +96,7 @@ interface AlloyFileStatus {
 }
 
 interface AlloyFile {
+  /** Reading past the end is an error. */
   read(count: number, position: number): ArrayBuffer;
   /** Returns the number of bytes read. */
   read(into: ArrayBuffer | ArrayBufferView, position: number): number;
@@ -107,8 +108,9 @@ interface AlloyFile {
 }
 
 interface AlloyDirectory extends Iterable<string> {
-  /** A new file needs a `size`, which stays. "overwrite" replaces a file; "r+" and "w+" keep what is in it. */
-  openFile(options: { path: string; mode?: "r" | "r+" | "w+" | "overwrite"; size?: number }): AlloyFile;
+  /** A new file needs a `size`, which stays. "r+" and "w+" keep what is in a file. SDK 4.44 also has "overwrite", but cannot write to such a file. */
+  openFile(options: { path: string; mode?: "r" | "r+" | "w+"; size?: number }): AlloyFile;
+  /** End the path with a slash: it goes in front of the names as it is. */
   openDirectory(options: { path: string }): AlloyDirectory;
   /** A directory only exists while it holds a file. */
   createDirectory(path: string): boolean;
@@ -541,7 +543,8 @@ declare module "embedded:network/websocket/client" {
     secure?: boolean;
     onReadable?(this: WebSocketClient, count: number, options: { more: boolean; binary: boolean }): void;
     onWritable?(this: WebSocketClient, count: number): void;
-    onControl?(this: WebSocketClient, opcode: number, data: ArrayBuffer): void;
+    /** When the server closes. SDK 4.44 passes 0 as the data, without a code or reason. */
+    onControl?(this: WebSocketClient, opcode: number, data: number): void;
     onClose?(this: WebSocketClient): void;
     onError?(this: WebSocketClient, error: Error): void;
   }

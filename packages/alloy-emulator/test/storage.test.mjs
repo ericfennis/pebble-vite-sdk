@@ -73,16 +73,17 @@ test("the watch and the phone have their own localStorage, per app", () => {
 });
 
 test("files have a fixed size and parts that can be written once", () => {
-  assert.throws(() => files.openFile({ path: "a/log" }), /operation failed -2/);
+  assert.throws(() => files.openFile({ path: "a/log" }), /operation failed -9/);
   assert.throws(() => files.openFile({ path: "a/log", mode: "w" }), /invalid mode/);
-  assert.throws(() => files.openFile({ path: "a/log", mode: "w+" }), /needs a size/);
+  assert.throws(() => files.openFile({ path: "a/log", mode: "w+" }), /operation failed -4/);
   const file = files.openFile({ path: "a/log", mode: "w+", size: 4 });
-  assert.throws(() => files.openFile({ path: "a/log" }), /operation failed -16/);
+  assert.throws(() => files.openFile({ path: "a/log" }), /operation failed -11/);
   file.write(bytes(1, 2), 1);
-  assert.deepEqual([...new Uint8Array(file.read(10, 0))], [255, 1, 2, 255]);
+  assert.deepEqual([...new Uint8Array(file.read(4, 0))], [255, 1, 2, 255]);
+  assert.throws(() => file.read(5, 0), /operation failed -8/);
   assert.throws(() => file.write(bytes(3), 1), /NOR/);
-  assert.throws(() => file.write(bytes(3, 3), 3), /past end/);
-  assert.throws(() => files.delete("a/log"), /open/);
+  assert.throws(() => file.write(bytes(3, 3), 3), /operation failed -8/);
+  assert.throws(() => files.delete("a/log"), /operation failed -11/);
   file.close();
 
   const again = files.openFile({ path: "a/log", mode: "w+", size: 99 });
@@ -91,6 +92,9 @@ test("files have a fixed size and parts that can be written once", () => {
   assert.equal(again.read(into, 1), 2);
   assert.deepEqual([...into], [1, 2]);
   again.close();
+  const replaced = files.openFile({ path: "a/log", mode: "overwrite", size: 2 });
+  assert.throws(() => replaced.write(bytes(1), 0), /operation failed -4/);
+  replaced.close();
 });
 
 test("directories exist while they hold a file", () => {
@@ -98,7 +102,8 @@ test("directories exist while they hold a file", () => {
   files.openFile({ path: "a/b/one", mode: "w+", size: 1 }).close();
   files.openFile({ path: "a/two", mode: "w+", size: 1 }).close();
   assert.equal(files.status("a").isDirectory(), true);
-  const directory = files.openDirectory({ path: "a" });
+  const directory = files.openDirectory({ path: "a/" });
+  assert.deepEqual([...files.openDirectory({ path: "a" })], [""], "a path without a slash finds no names");
   assert.deepEqual([...directory].sort(), ["b", "two"]);
   assert.throws(() => files.delete("a"), /non-empty/);
   assert.equal(directory.delete("b/one"), true);

@@ -3,7 +3,8 @@ import { dirname, resolve } from "node:path";
 
 // A fixed revision, so that every project gets the same fonts.
 const REVISION = "3f314b77edf02cae0e137239755768fbc44ad6f1";
-const SOURCE =
+/** Browsers can read from here too, as GitHub allows every page. */
+export const FONT_SOURCE =
   `https://raw.githubusercontent.com/coredevices/PebbleOS/${REVISION}` +
   "/pebble/apps/normal/resources/base";
 
@@ -51,7 +52,7 @@ export class FontStore {
 
   async #download(file: string): Promise<Buffer> {
     try {
-      const response = await fetch(`${SOURCE}/${file}`, { signal: AbortSignal.timeout(30_000) });
+      const response = await fetch(`${FONT_SOURCE}/${file}`, { signal: AbortSignal.timeout(30_000) });
       if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
       return Buffer.from(await response.arrayBuffer());
     } catch (error) {

@@ -1,15 +1,30 @@
 /** The browser's `embedded:network/websocket/client`. */
 import type { WebSocketClientOptions, WebSocketWriteOptions } from "embedded:network/websocket/client";
-import { bytesOf, joinBytes, toBytes, toText } from "./engine.js";
+import { device } from "./device.js";
+import { bytesOf, joinBytes, toBytes } from "./engine.js";
 import { type Endpoint, link } from "./link.js";
 import { NativeWebSocket } from "./web-request.js";
 
-const FRAGMENT = 512 - 64;
+/** The size of the watch's messages, unless the app opened larger ones first, and what they need for headers. */
+const SIZE = 512;
+const HEADERS = 64;
 
 interface Fragment {
   bytes: Uint8Array;
   binary: boolean;
   more: boolean;
+}
+
+/** @moddable/pebbleproxy turns each byte into a character, which breaks letters such as é. */
+function asProxySends(message: Uint8Array): string {
+  if (message.some((byte) => byte > 127)) {
+    device.emit(
+      "problem",
+      "WebSocket text with characters outside ASCII, such as é, arrives garbled at the server: " +
+        "that is a mistake in @moddable/pebbleproxy. Escape them, or send the text as an ArrayBuffer.",
+    );
+  }
+  return Array.from(message, (byte) => String.fromCharCode(byte)).join("");
 }
 
 class WebSocketClient {
@@ -25,7 +40,7 @@ class WebSocketClient {
 
   constructor(options: WebSocketClientOptions) {
     this.#options = options;
-    link.open(this.#endpoint);
+    link.open(this.#endpoint, { input: SIZE, output: SIZE });
     void link.proxyReady().then(() => {
       if (!this.#closed) this.#connect();
     });
@@ -44,7 +59,7 @@ class WebSocketClient {
   write(buffer: ArrayBuffer | ArrayBufferView, { binary = true, more = false, opcode }: WebSocketWriteOptions = {}): number {
     if (!this.#writable || !this.#socket) throw new Error("not writable");
     const bytes = bytesOf(buffer).slice();
-    if (bytes.byteLength > FRAGMENT) throw new Error("would overflow");
+    if (bytes.byteLength > link.output - HEADERS) throw new Error("would overflow");
     if (opcode !== undefined) {
       if (opcode !== WebSocketClient.close) throw new Error("opcode unsupported");
       this.#writable = false;
@@ -58,7 +73,7 @@ class WebSocketClient {
     if (!more) {
       const message = joinBytes(this.#partial.parts);
       this.#partial = undefined;
-      this.#socket.send(binary ? message : toText(message));
+      this.#socket.send(binary ? message : asProxySends(message));
     }
     this.#writable = false;
     setTimeout(() => this.#offerWrite(), 5);
@@ -84,8 +99,9 @@ class WebSocketClient {
       const binary = typeof data !== "string";
       const bytes = binary ? new Uint8Array(data) : toBytes(data);
       const waiting = this.#received.length > 0;
-      for (let at = 0; at < bytes.byteLength; at += FRAGMENT) {
-        this.#received.push({ bytes: bytes.slice(at, at + FRAGMENT), binary, more: at + FRAGMENT < bytes.byteLength });
+      const size = link.input - HEADERS;
+      for (let at = 0; at < bytes.byteLength; at += size) {
+        this.#received.push({ bytes: bytes.slice(at, at + size), binary, more: at + size < bytes.byteLength });
       }
       if (!waiting && this.#received.length) this.#announce();
     });
@@ -98,8 +114,8 @@ class WebSocketClient {
         this.#options.onError?.call(this as never, new Error("disconnected"));
         return;
       }
-      // Without data: the watch does not get the code and the reason.
-      this.#options.onControl?.call(this as never, WebSocketClient.close, new ArrayBuffer(0));
+      // SDK 4.44 passes 0 instead of the code and the reason.
+      this.#options.onControl?.call(this as never, WebSocketClient.close, 0);
       this.#options.onClose?.call(this as never);
     });
   }
@@ -107,7 +123,7 @@ class WebSocketClient {
   #offerWrite(): void {
     if (this.#closed || this.#socket?.readyState !== NativeWebSocket.OPEN) return;
     this.#writable = true;
-    this.#options.onWritable?.call(this as never, FRAGMENT);
+    this.#options.onWritable?.call(this as never, link.output - HEADERS);
   }
 
   #announce(): void {

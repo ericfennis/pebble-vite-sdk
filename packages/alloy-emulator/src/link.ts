@@ -64,6 +64,7 @@ export class Link {
   #sending = false;
   #phoneReady = false;
   #proxyReady = false;
+  #stuck = false;
   #patience: ReturnType<typeof setTimeout> | undefined;
   #waiting: (() => void)[] = [];
 
@@ -102,11 +103,26 @@ export class Link {
     this.#opened = this.#opened.filter((opened) => opened.endpoint !== endpoint);
   }
 
-  write(endpoint: Endpoint, packet: Packet): void {
+  /** `pack` makes the message. When it throws, nothing can be sent anymore. */
+  write(endpoint: Endpoint, pack: () => Packet): void {
     const writer = this.#opened.find((opened) => opened.endpoint === endpoint);
     if (!writer) throw new Error("the message is closed");
     if (!writer.writable || !this.#writable) throw new Error("not writable");
-    if (packetSize(packet) > this.output) throw new Error("overflow");
+    if (this.#stuck) throw new Error("output_begin failed (an earlier message failed halfway, which blocks all later ones)");
+    let packet: Packet;
+    try {
+      packet = pack();
+      if (packetSize(packet) > this.output) throw new Error("overflow");
+    } catch (error) {
+      // The watch had started the message, and never finishes it.
+      this.#stuck = true;
+      device.emit(
+        "problem",
+        `A message could not be made: ${(error as Error).message}. ` +
+          "With SDK 4.44 the app can send nothing after that, and requests crash it.",
+      );
+      throw error;
+    }
     this.#writable = writer.writable = false;
     this.#toPhone(packet);
     this.#suspendOthers(writer);
@@ -146,7 +162,7 @@ export class Link {
         }
       }, PATIENCE);
     }
-    while (!this.connected || !this.#phoneReady || !this.#proxyReady) {
+    while (!this.connected || !this.#phoneReady || !this.#proxyReady || this.#stuck) {
       await new Promise<void>((done) => this.#waiting.push(done));
     }
   }
