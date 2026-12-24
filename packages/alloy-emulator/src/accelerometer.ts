@@ -3,7 +3,8 @@ import type { AccelerometerSample, TapDirection } from "embedded:sensor/Accelero
 import { device } from "./device.js";
 import { Sensor, type SensorOptions } from "./sensor.js";
 
-const GRAVITY = 9.80665;
+/** What PebbleOS measures: a thousandth of gravity, negative on the axis that points up. */
+const GRAVITY = -1000;
 const open = new Set<unknown>();
 
 interface Options extends SensorOptions<Accelerometer> {
@@ -36,14 +37,14 @@ class Accelerometer extends Sensor<AccelerometerSample> {
     if (this.listens) this.#timer = setInterval(() => this.update(), 1000 / hz);
   }
 
-  /** Metres per second squared; 1 g on the axis that points up. */
   protected read(): AccelerometerSample {
     const right = (device.state.tiltRight * Math.PI) / 180;
     const forward = (device.state.tiltForward * Math.PI) / 180;
+    // Adding 0 turns -0 into 0.
     return {
-      x: -GRAVITY * Math.sin(right) * Math.cos(forward),
-      y: -GRAVITY * Math.sin(forward),
-      z: GRAVITY * Math.cos(right) * Math.cos(forward),
+      x: Math.round(-GRAVITY * Math.sin(right) * Math.cos(forward)) + 0,
+      y: Math.round(-GRAVITY * Math.sin(forward)) + 0,
+      z: Math.round(GRAVITY * Math.cos(right) * Math.cos(forward)) + 0,
     };
   }
 }

@@ -4,6 +4,6 @@
   "description": "Hand-written starter typings for the Pebble Alloy runtime",
   "types": "./index.d.ts",
   "files": [
-    "index.d.ts"
+    "*.d.ts"
   ]
 }

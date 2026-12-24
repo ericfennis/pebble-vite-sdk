@@ -14,30 +14,8 @@ export function changesBetween(before: Date, now: Date): TimeEvent[] {
   );
 }
 
-/** Events that report the current value as soon as a listener is added. */
-const STATES: Partial<Record<keyof AlloyWatchEventMap, () => unknown>> = {
-  notifications: () => device.state.notifications,
-  darkMode: () => device.state.darkMode,
-  backlight: () => device.lightOn,
-};
-
 const MOVEMENT = ["steps", "distance", "activeMinutes", "activeCalories", "restingCalories", "activity"] as const;
 const SLEEP = ["sleepMinutes", "restfulSleepMinutes"] as const;
-
-/** `watch.light(true)` and so on, with its `isColor` property. */
-const light: AlloyWatch["light"] = Object.assign(
-  (...args: [(boolean | { r?: number; g?: number; b?: number })?]): void => {
-    const [value] = args;
-    if (!args.length) device.flashLight();
-    else if (value && typeof value === "object") {
-      const { r, g, b } = value;
-      const custom = r !== undefined || g !== undefined || b !== undefined;
-      device.lightColor = custom ? `rgb(${[r, g, b].map((v = 0) => v & 255).join(" ")})` : "#fff";
-      device.emit("backlight", device.lightOn);
-    } else device.holdLight(!!value);
-  },
-  { isColor: true },
-);
 
 /** Stands in for the `watch` global: a running clock, and the state set in the preview. */
 export class EmulatedWatch implements AlloyWatch {
@@ -45,11 +23,8 @@ export class EmulatedWatch implements AlloyWatch {
   readonly model = 11;
   /** A placeholder; the preview is no particular version. */
   readonly firmwareVersion = { major: 4, minor: 9, patch: 0 };
-  readonly launch = { reason: 1, arguments: 0, button: "select" as const };
+  readonly launch = { reason: 1, arguments: 0 };
   readonly wake = undefined;
-  readonly alarm = undefined;
-  readonly muted = false;
-  readonly light = light;
   readonly #listeners = new Map<string, Listener[]>();
   #ticking = false;
 
@@ -64,9 +39,6 @@ export class EmulatedWatch implements AlloyWatch {
       this.#dispatch("willFocus", !covered);
       this.#dispatch("didFocus", !covered);
     });
-    for (const event of ["notifications", "darkMode", "backlight"] as const) {
-      device.on(event, () => this.#dispatch(event, STATES[event]!()));
-    }
     for (const key of MOVEMENT) device.on(key, () => this.#dispatch("health", "movement"));
     for (const key of SLEEP) device.on(key, () => this.#dispatch("health", "sleep"));
     device.on("heartRate", () => this.#dispatch("health", "heart rate"));
@@ -83,8 +55,9 @@ export class EmulatedWatch implements AlloyWatch {
     return device.state.hour12;
   }
 
-  get quietTime(): boolean {
-    return device.state.quietTime;
+  light(...on: [boolean?]): void {
+    if (on.length) device.holdLight(!!on[0]);
+    else device.flashLight();
   }
 
   exit(_reason?: number): void {
@@ -97,8 +70,6 @@ export class EmulatedWatch implements AlloyWatch {
   ): void {
     const listeners = this.#listeners.get(type) ?? [];
     this.#listeners.set(type, [...listeners, listener as Listener]);
-    const current = STATES[type];
-    if (current) setTimeout(() => (listener as (value: unknown) => void)(current()), 0);
     // PebbleOS sends this one to every listener each time.
     if (type === "health") setTimeout(() => this.#dispatch("health", "significant"), 0);
     if (!isTimeEvent(type)) return;

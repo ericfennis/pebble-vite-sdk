@@ -148,10 +148,6 @@ const Health = {
     get samplePeriodExpiration(): number {
       return 0;
     },
-    set variabilitySamplePeriod(_milliseconds: number) {},
-    get variability(): number | undefined {
-      return undefined;
-    },
   },
 
   history: {

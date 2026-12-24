@@ -69,10 +69,9 @@ test("the battery gives each new sample once", () => {
 test("the accelerometer measures gravity, and reports taps", () => {
   const taps = [];
   const sensor = new Accelerometer({ onTap: (way) => taps.push(way), onDoubleTap: (way) => taps.push(way) });
-  const rounded = () => Object.values(sensor.sample()).map((v) => Math.round(v * 10) / 10 + 0);
-  assert.deepEqual(rounded(), [0, 0, 9.8]);
+  assert.deepEqual(sensor.sample(), { x: 0, y: 0, z: -1000 });
   device.set("tiltRight", 90);
-  assert.deepEqual(rounded(), [-9.8, 0, 0]);
+  assert.deepEqual(sensor.sample(), { x: 1000, y: 0, z: 0 });
   device.set("tiltRight", 0);
   device.emit("shake");
   device.emit("doubleTap");
@@ -92,7 +91,7 @@ test("the accelerometer samples at the configured rate", (t) => {
   assert.equal(calls, 10);
 });
 
-test("the compass skips turns smaller than the filter", (t) => {
+test("the compass counts counterclockwise, and skips turns smaller than the filter", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const headings = [];
   const compass = new Compass({
@@ -103,7 +102,7 @@ test("the compass skips turns smaller than the filter", (t) => {
   compass.configure({ filter: 10 });
   t.mock.timers.tick(0);
   for (const heading of [5, 355, 350, 0]) device.set("heading", heading);
-  assert.deepEqual(headings, [0, 350, 0]);
+  assert.deepEqual(headings, [0, 10, 0]);
   compass.close();
 });
 
@@ -119,9 +118,8 @@ test("touch reports the finger, then an empty list", () => {
   assert.deepEqual(samples, [[{ x: 3, y: 4, id: 0 }], []]);
   assert.equal(touch.sample(), undefined);
   touch.close();
-  device.watchface = true;
-  assert.equal(EmulatedTouch.available, false);
-  assert.throws(() => new EmulatedTouch({}), /touch unavailable/);
+  // SDK 4.44 has no such property.
+  assert.equal(EmulatedTouch.available, undefined);
 });
 
 test("health totals follow the time range", (t) => {
@@ -144,28 +142,38 @@ test("the watch reports changes made in the preview", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const watch = new EmulatedWatch();
   const heard = [];
-  for (const type of ["connected", "resize", "didFocus", "health", "darkMode", "backlight"]) {
+  // The last one is not in SDK 4.44, which ignores it.
+  for (const type of ["connected", "resize", "didFocus", "health", "darkMode"]) {
     watch.addEventListener(type, (value) => heard.push(`${type} ${value}`));
   }
   t.mock.timers.tick(0);
-  assert.deepEqual(heard.splice(0), ["health significant", "darkMode false", "backlight false"]);
+  assert.deepEqual(heard.splice(0), ["health significant"]);
 
   device.set("phoneConnected", false);
   assert.deepEqual(watch.connected, { app: false, pebblekit: false });
   device.set("covered", true);
   device.set("timelinePeek", true);
-  device.set("darkMode", true);
-  assert.deepEqual(heard.splice(0), ["connected undefined", "didFocus false", "darkMode true"]);
+  assert.deepEqual(heard.splice(0), ["connected undefined", "didFocus false"]);
 
   device.watchface = true;
   device.set("timelinePeek", false);
+  assert.deepEqual(heard.splice(0), ["resize undefined"]);
+});
+
+test("the backlight goes out by itself unless the app holds it", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const watch = new EmulatedWatch();
+  const lit = [];
+  const stop = device.on("backlight", (on) => lit.push(on));
   watch.light();
   t.mock.timers.tick(3000);
-  assert.deepEqual(heard.splice(0), ["resize undefined", "backlight true", "backlight false"]);
+  assert.deepEqual(lit.splice(0), [true, false]);
   watch.light(true);
   t.mock.timers.tick(9000);
-  assert.deepEqual(heard.splice(0), ["backlight true"]);
+  assert.deepEqual(lit.splice(0), [true]);
   watch.light(false);
+  assert.deepEqual(lit, [false]);
+  stop();
 });
 
 test("a heart rate alert fires when the threshold is crossed", () => {

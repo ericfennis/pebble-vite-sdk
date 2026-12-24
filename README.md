@@ -2,15 +2,15 @@
 
 Write Pebble Alloy watchfaces and apps in TypeScript, bundled with Vite.
 
-Status: **phase 4**. The build pipeline and the browser preview work. The preview covers drawing, the real Pebble fonts, bitmaps, the clock, buttons, touch and the sensors.
+Status: **phase 5**. The build pipeline and the browser preview work. The preview covers drawing, the real Pebble fonts, bitmaps, the clock, buttons, touch, the sensors, storage, web requests, location and messages to the phone. It behaves like SDK 4.44, including what that SDK lacks.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
 | `packages/vite-plugin-alloy` | Vite plugin: bundles `src/watch/main.ts` into one module at `src/embeddedjs/main.js`, leaving Alloy's own modules as imports |
-| `packages/alloy-emulator` | Browser stand-ins for `screen`, `watch`, `device`, Poco, buttons and sensors, plus the preview page |
-| `packages/alloy-types` | Typings for `screen`, `watch`, `device`, Poco, buttons, sensors, vibration and health |
+| `packages/alloy-emulator` | Browser stand-ins for `screen`, `watch`, `device`, Poco, buttons, sensors, storage, the network and the phone, plus the preview page |
+| `packages/alloy-types` | Typings for `screen`, `watch`, `device`, Poco, buttons, sensors, storage, the network, messages and the web globals |
 | `template` | A watchface project using them |
 
 ## Use
@@ -36,6 +36,8 @@ npm run emulator                 # ...and install into the emery emulator
 
 The app's own `package.json` must not contain `"type": "module"`: the Pebble SDK writes a CommonJS webpack config into `build/`, and Node would refuse to load it. That is why the Vite config is named `vite.config.mts`.
 
+To add a second app to this repository, list its folder under `workspaces` in the root `package.json`. Otherwise `pebble build` looks for `alloy-types` on npm and fails.
+
 ## Plugin options
 
 | Option | Default | |
@@ -49,7 +51,7 @@ The app's own `package.json` must not contain `"type": "module"`: the Pebble SDK
 ## Not verified yet
 
 - `alloy-types` is hand-written from the official examples and the Moddable sources, and does not cover every module.
-- Buttons, touch and sensors follow the Moddable and PebbleOS sources, but have not been compared with a watch or the Pebble emulator.
+- Sensors, storage, the network, messages and location follow the sources of SDK 4.44, but have not been compared with a watch or the Pebble emulator. Buttons and touch were tried in the Pebble emulator with one small app.
 
 The app does build with SDK 4.44 and run in the Pebble emulator. On one test screen, 381 of the 45,600 pixels differed between the emulator and the preview, all of them on smoothed edges and line ends.
 
@@ -69,7 +71,7 @@ List images in `package.json` under `pebble.resources.media`, with the files in 
 
 ### Buttons and touch
 
-Buttons and touch only work in apps, so set `pebble.watchapp.watchface` to `false` in `package.json`. In a watchface, importing `pebble/button` is an error and `device.sensor.Touch.available` is `false`, as on the watch.
+Buttons and touch only work in apps, so set `pebble.watchapp.watchface` to `false` in `package.json`. In a watchface, importing `pebble/button` is an error, as on the watch, and touch reports nothing. SDK 4.44 has no `device.sensor.Touch.available`.
 
 Click the buttons beside the screen, or use the arrow keys: left is Back, up is Up, right is Select and down is Down. Repeats, long clicks and multiple clicks have the watch's timing. Back closes the app unless the app listens to it. Press or drag on the screen for touch.
 
@@ -81,11 +83,39 @@ The panel next to the screen sets what the app reads:
 | --- | --- |
 | Battery | `embedded:sensor/Battery` |
 | Phone | `watch.connected` and its event |
-| Motion | `embedded:sensor/Accelerometer`, `embedded:sensor/Compass` |
+| Location | `embedded:sensor/Location`, and `navigator.geolocation` on the phone |
+| Motion | `embedded:sensor/Accelerometer` (thousandths of gravity, z is -1000 when the watch lies flat), `embedded:sensor/Compass` (counts counterclockwise) |
 | Health | `pebble/health` |
-| System | 12-hour clock, dark mode, quiet time, focus, notifications, and the timeline peek for watchfaces |
+| System | 12-hour clock, focus, and the timeline peek for watchfaces |
 
 The values survive a reload; "Reset all" puts them back. `pebble/vibes` shakes the watch on the page, and `watch.light()` makes it glow.
+
+### Storage
+
+`localStorage`, `device.keyValue` and `device.files` keep their contents in the browser, per app `uuid`. "Clear the app's storage" in the panel empties them. The watch's limits apply: 2045 bytes for a value, 8 KB for a store, and files with a fixed size in which each part can be written once.
+
+### The phone
+
+The preview runs `src/pkjs/index.js` as the phone does, with `Pebble`, `XMLHttpRequest`, `fetch`, `localStorage` and `navigator.geolocation`. `pebble/message` talks to it. Give the class the same `keys`, in the same order, as `pebble.messageKeys` in `package.json`. The Phone group in the panel breaks the connection.
+
+`fetch`, `WebSocket`, `device.network` and location on the watch need Moddable's proxy on the phone. Run `npm install @moddable/pebbleproxy` in the app's folder and put this in `src/pkjs/index.js`:
+
+```js
+const proxy = require("@moddable/pebbleproxy");
+Pebble.addEventListener("ready", proxy.readyReceived);
+Pebble.addEventListener("appmessage", (event) => {
+  if (proxy.appMessageReceived(event)) return;
+  // Your own messages.
+});
+```
+
+With SDK 4.44 some mistakes give no error on the watch: the app just waits. The preview waits too, and says why under the screen:
+
+- The phone's JavaScript never answers the watch, so the app cannot send messages.
+- The proxy is missing, so requests and location never start.
+- A site cannot be reached. The request never ends, and neither do later ones to that site.
+
+The dev server makes the web requests, because a browser page may not read every site. Only the preview page can use it for that. With `vite --host`, anyone on your network can open that page, and so reach what your computer can reach.
 
 ### What differs from the watch
 
@@ -95,13 +125,14 @@ The values survive a reload; "Reset all" puts them back. `pebble/vibes` shakes t
 - **Health history** is made up from the day's totals in the panel.
 - **The timeline peek** appears in one step, without its animation.
 - **The firmware version** and serial number are placeholders.
+- **The proxy** is the preview's own version. It skips the messages between watch and phone, so requests are faster than on the watch.
 - **Memory and speed** are your computer's. Check the real limits in the Pebble emulator.
 
-Not in the preview yet: vector images, your own font resources, the microphone, wakeups, location, `localStorage`, files, the network and the phone side. Importing a module that is missing shows an error that names it.
+Not in the preview yet: vector images, your own font resources, the microphone, wakeups, the `timer` module, Piu and the settings page of an app. Importing a module that is missing shows an error that names it.
 
-## Next: phase 5
+## Next: phase 6
 
-The phone side: `localStorage`, `fetch`, messages to the phone and location.
+The round Pebble Round 2, Piu, wakeups and checks on every pull request.
 
 ## Third-party
 

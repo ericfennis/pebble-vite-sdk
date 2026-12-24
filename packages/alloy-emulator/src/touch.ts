@@ -1,4 +1,4 @@
-/** The browser's `device.sensor.Touch`. */
+/** The browser's `device.sensor.Touch`. A watchface can open it, but hears nothing. */
 import { type TouchPoint, device } from "./device.js";
 
 interface Options {
@@ -17,16 +17,11 @@ export class EmulatedTouch {
   #closed = false;
 
   constructor(options: Options = {}) {
-    if (!EmulatedTouch.available) throw new Error("touch unavailable");
     this.#onSample = options.onSample;
     if ("target" in options) this.target = options.target;
     current = this;
     stop?.();
     stop = device.on("touch", (point) => this.#update(point));
-  }
-
-  static get available(): boolean {
-    return !device.watchface;
   }
 
   configure(): void {}

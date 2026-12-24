@@ -39,6 +39,26 @@
     "./touch": {
       "types": "./dist/touch.d.ts",
       "default": "./dist/touch.js"
+    },
+    "./location": {
+      "types": "./dist/location.d.ts",
+      "default": "./dist/location.js"
+    },
+    "./message": {
+      "types": "./dist/message.d.ts",
+      "default": "./dist/message.js"
+    },
+    "./files": {
+      "types": "./dist/storage.d.ts",
+      "default": "./dist/storage.js"
+    },
+    "./http-client": {
+      "types": "./dist/http-client.d.ts",
+      "default": "./dist/http-client.js"
+    },
+    "./websocket-client": {
+      "types": "./dist/websocket-client.d.ts",
+      "default": "./dist/websocket-client.js"
     }
   },
   "files": [
