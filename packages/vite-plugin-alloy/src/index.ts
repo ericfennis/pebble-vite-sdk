@@ -1,4 +1,5 @@
 import { isAbsolute, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Plugin, UserConfig } from "vite";
 
 export interface AlloyOptions {
@@ -31,6 +32,28 @@ export const ALLOY_EXTERNALS: (string | RegExp)[] = [
   "timer",
 ];
 
+/** Watch modules the browser preview can stand in for. */
+const SHIMS: Record<string, string> = {
+  "commodetto/Poco": "alloy-emulator/poco",
+};
+
+const PREVIEW_ID = "virtual:alloy-preview";
+
+const PREVIEW_HTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Watch preview</title>
+  </head>
+  <body>
+    <script type="module" src="/@id/${PREVIEW_ID}"></script>
+  </body>
+</html>
+`;
+
+const emulatorFile = (id: string): string => fileURLToPath(import.meta.resolve(id));
+
 function matches(id: string, patterns: (string | RegExp)[]): boolean {
   return patterns.some((p) => (typeof p === "string" ? p === id : p.test(id)));
 }
@@ -40,13 +63,21 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
   const outDir = options.outDir ?? "src/embeddedjs";
   const externals = [...ALLOY_EXTERNALS, ...(options.external ?? [])];
   let root = process.cwd();
+  let serving = false;
 
   return {
     name: "vite-plugin-alloy",
 
     config(user, { command }): UserConfig | undefined {
       root = resolve(user.root ?? process.cwd());
-      if (command !== "build") return;
+      serving = command === "serve";
+      if (serving) {
+        return {
+          // The plugin serves the only page there is.
+          appType: "custom",
+          optimizeDeps: { entries: [entry], exclude: ["alloy-emulator"] },
+        };
+      }
 
       const entryAbs = resolve(root, entry);
       const outAbs = resolve(root, outDir);
@@ -83,11 +114,41 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
       };
     },
 
+    resolveId: {
+      order: "pre",
+      handler(id) {
+        if (!serving) return;
+        if (id === PREVIEW_ID) return `\0${PREVIEW_ID}`;
+        const shim = SHIMS[id];
+        if (shim) return emulatorFile(shim);
+        if (matches(id, externals)) {
+          this.error(
+            `[alloy] "${id}" only exists on the watch; the browser preview does not ` +
+              `support it yet. Use \`pebble build\` and the Pebble emulator for this app.`,
+          );
+        }
+      },
+    },
+
+    load(id) {
+      if (id !== `\0${PREVIEW_ID}`) return;
+      const preview = JSON.stringify(emulatorFile("alloy-emulator/preview"));
+      const app = JSON.stringify(resolve(root, entry));
+      return `import { startPreview } from ${preview};\nstartPreview(() => import(${app}));\n`;
+    },
+
     configureServer(server) {
-      server.config.logger.warn(
-        "[alloy] The browser preview is not built yet (phase 2). " +
-          "Use `vite build` followed by `pebble build` for now.",
-      );
+      server.middlewares.use(async (req, res, next) => {
+        const path = req.url?.split("?")[0];
+        if (path !== "/" && path !== "/index.html") return next();
+        try {
+          const html = await server.transformIndexHtml("/", PREVIEW_HTML);
+          res.setHeader("Content-Type", "text/html");
+          res.end(html);
+        } catch (error) {
+          next(error);
+        }
+      });
     },
 
     generateBundle(_, bundle) {

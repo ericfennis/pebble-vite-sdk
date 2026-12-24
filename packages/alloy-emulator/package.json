@@ -1,0 +1,27 @@
+{
+  "name": "alloy-emulator",
+  "version": "0.0.1",
+  "description": "Browser shims for the Pebble Alloy runtime, drawing to a canvas",
+  "type": "module",
+  "exports": {
+    "./poco": {
+      "types": "./dist/poco.d.ts",
+      "default": "./dist/poco.js"
+    },
+    "./preview": {
+      "types": "./dist/preview.d.ts",
+      "default": "./dist/preview.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test"
+  },
+  "devDependencies": {
+    "alloy-types": "*"
+  }
+}
