@@ -23,7 +23,7 @@ The script starts the dev server and a browser, runs the steps in order, and sto
 | `press:up`, `press:select:800` | presses back, up, select or down, or holds it for some milliseconds |
 | `tap:100,180`, `drag:20,200,180,200` | touches the screen, in watch pixels |
 | `set:Charge=15`, `set:Connected=off` | sets a control of the panel beside the watch |
-| `click:Shake` | clicks a button of that panel |
+| `click:Shake`, `"click:Wake up now"` | clicks a button of that panel |
 | `wait:2000` | lets the app run, for animations and web requests |
 
 Use the labels as the panel shows them. A wrong one prints the list. Quote labels with spaces: `"set:Timeline peek=on"`.
@@ -54,7 +54,7 @@ Then take shots of the hard cases, not only the first screen:
 ## What it cannot tell you
 
 - For memory, speed and battery use, take the `pebble-emulator` skill.
-- Some modules are missing, such as Piu, vector images, your own fonts and wakeups. Importing one shows an error that names it. The README lists them under "What differs from the watch".
+- Some modules are missing, such as Piu, vector images and your own fonts. Importing one shows an error that names it. The README lists them under "What differs from the watch".
 
 ## When it fails
 
