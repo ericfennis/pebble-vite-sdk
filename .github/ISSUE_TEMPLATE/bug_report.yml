@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work, or the preview differs from the watch
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Watch code that shows it
+      description: The shorter, the better.
+      render: ts
+    validations:
+      required: true
+  - type: checkboxes
+    id: where
+    attributes:
+      label: Where did you see it?
+      options:
+        - label: Browser preview
+        - label: Pebble emulator
+        - label: A watch
+        - label: While building
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Operating system, Node, browser, and the Pebble SDK if you used it.
+    validations:
+      required: true

@@ -54,7 +54,7 @@ Then take shots of the hard cases, not only the first screen:
 ## What it cannot tell you
 
 - For memory, speed and battery use, take the `pebble-emulator` skill.
-- Some modules are missing, such as Piu, vector images, your own fonts and wakeups. Importing one shows an error that names it. The README lists them under "What differs from the watch".
+- Some modules are missing, such as Piu, vector images, your own fonts and wakeups. Importing one shows an error that names it. [docs/preview.md](../../docs/preview.md) lists them under "What differs from the watch".
 
 ## When it fails
 
