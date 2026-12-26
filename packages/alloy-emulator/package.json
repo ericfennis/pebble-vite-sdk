@@ -2,6 +2,12 @@
   "name": "alloy-emulator",
   "version": "0.0.1",
   "description": "Browser shims for the Pebble Alloy runtime, drawing to a canvas",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ericfennis/pebble-vite-sdk.git",
+    "directory": "packages/alloy-emulator"
+  },
   "type": "module",
   "exports": {
     "./poco": {
