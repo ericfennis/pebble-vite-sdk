@@ -5,7 +5,7 @@ description: Run a Pebble app from this repository in the browser preview, press
 
 # Look at an app in the browser preview
 
-The preview draws the app on a 200x228 canvas with the watch's own fonts and colours. It starts in seconds and needs no Pebble SDK.
+The preview draws the app on a canvas of the watch's size, with the watch's own fonts and colours. It starts in seconds and needs no Pebble SDK.
 
 ## Take screenshots
 
@@ -28,6 +28,8 @@ The script starts the dev server and a browser, runs the steps in order, and sto
 
 Use the labels as the panel shows them. A wrong one prints the list. Quote labels with spaces: `"set:Timeline peek=on"`.
 
+`--watch gabbro` shows the round Pebble Round 2. Without it you get the first watch in `pebble.targetPlatforms`.
+
 `--time` freezes the clock, so shots can be compared. Leave it out to test `secondchange` or `minutechange`, or an animation that uses the date.
 
 ## Check every shot
@@ -40,6 +42,7 @@ Open each PNG and look at it. Check that:
 
 Then take shots of the hard cases, not only the first screen:
 
+- **Every watch in `targetPlatforms`:** the corners of the Round 2 are not there, so look at the top and bottom rows.
 - **Watchfaces:** wide and narrow times (`20:08`, `11:11`), both clock formats (`"set:12-hour clock=on"`), a long day and month name, an empty battery, `"set:Timeline peek=on"`.
 - **Apps:** every screen, the largest and smallest values, each button, a tap just outside a target.
 - **Apps with web data:** `set:Connected=off` before the first answer and after it.
@@ -50,7 +53,7 @@ Then take shots of the hard cases, not only the first screen:
 
 ## What it cannot tell you
 
-- It only shows the Pebble Time 2. For the Round 2, and for memory, speed and battery use, take the `pebble-emulator` skill.
+- For memory, speed and battery use, take the `pebble-emulator` skill.
 - Some modules are missing, such as Piu, vector images, your own fonts and wakeups. Importing one shows an error that names it. The README lists them under "What differs from the watch".
 
 ## When it fails

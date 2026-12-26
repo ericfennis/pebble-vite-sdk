@@ -3,7 +3,7 @@ import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin, UserConfig } from "vite";
 import { FONT_SOURCE, FontStore } from "./fonts.js";
-import { readManifest, readMedia } from "./media.js";
+import { type Resource, readManifest, readMedia, readPlatforms } from "./media.js";
 import { bundlePhoneCode } from "./pkjs.js";
 import { relay } from "./relay.js";
 
@@ -182,17 +182,20 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
       const preview = JSON.stringify(emulatorFile("alloy-emulator/preview"));
       const app = JSON.stringify(resolve(root, entry));
       const manifest = await readManifest(root);
-      const resources = await readMedia(root, manifest);
-      const list = await Promise.all(
-        resources.map(async ({ type, name, url }) => {
-          let address = JSON.stringify(url);
-          if (hosting) {
-            const file = decodeURI(url);
-            const source = await readFile(join(root, file));
-            const reference = this.emitFile({ type: "asset", name: basename(file), source });
-            address = `import.meta.ROLLUP_FILE_URL_${reference}`;
-          }
-          return `{ type: ${JSON.stringify(type)}, name: ${JSON.stringify(name)}, url: ${address} }`;
+      const describe = async ({ type, name, url }: Resource): Promise<string> => {
+        let address = JSON.stringify(url);
+        if (hosting) {
+          const file = decodeURI(url);
+          const source = await readFile(join(root, file));
+          const reference = this.emitFile({ type: "asset", name: basename(file), source });
+          address = `import.meta.ROLLUP_FILE_URL_${reference}`;
+        }
+        return `{ type: ${JSON.stringify(type)}, name: ${JSON.stringify(name)}, url: ${address} }`;
+      };
+      const resources = await Promise.all(
+        readPlatforms(manifest).map(async (platform) => {
+          const media = await readMedia(root, manifest, platform);
+          return `${platform}: [${await Promise.all(media.map(describe))}]`;
         }),
       );
       const phone = {
@@ -215,7 +218,7 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
         // GitHub, because not all of them may be copied to other sites.
         `  relayUrl: ${JSON.stringify(hosting ? undefined : RELAY_URL)},`,
         `  fontsUrl: ${JSON.stringify(hosting ? FONT_SOURCE : FONTS_URL)},`,
-        `  resources: [${list}],`,
+        `  resources: { ${resources.join(", ")} },`,
         `  load: () => import(${app}),`,
         `});`,
       ].join("\n");

@@ -1,3 +1,5 @@
+import type { Platform } from "./watches.js";
+
 /**
  * Everything about the simulated watch that the preview's controls can change.
  * The stand-ins for the watch's modules read it and listen to it.
@@ -68,6 +70,8 @@ type Topics = DeviceState & Actions;
 type Handler = (value: never) => void;
 
 export class Device {
+  /** Set before the app starts; it does not change while it runs. */
+  platform: Platform = "emery";
   /** Watchfaces get no buttons or touch; apps do not see the timeline peek. */
   watchface = false;
   /** Set while the app listens to the back button, which closes it otherwise. */

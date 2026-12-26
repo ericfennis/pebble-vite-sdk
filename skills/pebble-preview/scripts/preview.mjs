@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-const USAGE = `Usage: node preview.mjs <app folder> [steps...] [--time 2026-01-31T10:09] [--scale 3]
+const USAGE = `Usage: node preview.mjs <app folder> [steps...] [--watch gabbro] [--time 2026-01-31T10:09] [--scale 3]
 
 Steps run in the order given:
   shot:<file.png>            save the watch screen
@@ -17,6 +17,7 @@ Steps run in the order given:
   click:<label>              a button of the panel, such as click:Shake
   wait:<ms>                  let the app run
 
+  --watch   emery (Pebble Time 2) or gabbro (Pebble Round 2); default: the first in targetPlatforms
   --time    freeze the clock at this local time
   --scale   enlarge the PNGs by a whole number; default 1`;
 
@@ -156,13 +157,14 @@ function loadPlaywright(root) {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { time: { type: "string" }, scale: { type: "string" }, help: { type: "boolean", short: "h" } },
+    options: { watch: { type: "string" }, time: { type: "string" }, scale: { type: "string" }, help: { type: "boolean", short: "h" } },
   });
   if (values.help) return console.log(USAGE);
   const [app, ...rest] = positionals;
   if (!app) throw new UsageError("which app?");
   const scale = Number(values.scale ?? 1);
   if (!Number.isInteger(scale) || scale < 1) throw new UsageError("--scale needs a whole number");
+  if (values.watch && !["emery", "gabbro"].includes(values.watch)) throw new UsageError("--watch is emery or gabbro");
   if (values.time && Number.isNaN(Date.parse(values.time))) throw new UsageError("--time needs a date, such as 2026-01-31T10:09");
   const steps = rest.map((text) => ({ text, run: parseStep(text, scale) }));
 
@@ -181,7 +183,7 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
     page.on("console", (message) => console.log(`[${message.type()}] ${message.text()}`));
     if (values.time) await page.clock.setFixedTime(new Date(values.time));
-    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`);
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${values.watch ? `?watch=${values.watch}` : ""}`);
     // The first run downloads the fonts, which takes a while.
     await page.waitForFunction(
       () => document.querySelector(".watch") && !document.body.innerText.includes("Loading the Pebble fonts"),

@@ -1,14 +1,21 @@
 import { device } from "./device.js";
 import { Framebuffer } from "./framebuffer.js";
+import { WATCHES } from "./watches.js";
 
-/** Rows that the timeline peek covers at the bottom; it only appears over watchfaces. */
-export const peekHeight = (): number => (device.watchface && device.state.timelinePeek ? 59 : 0);
+/** The timeline peek only appears over watchfaces. */
+export const peekVisible = (): boolean => device.watchface && device.state.timelinePeek;
 
-/** Stands in for the watch's `screen` global. Pebble Time 2 (emery). */
+/** The rows above the timeline peek, or all of them. */
+export function unobstructedHeight(): number {
+  const { height, peekTop } = WATCHES[device.platform];
+  return peekVisible() ? peekTop : height;
+}
+
+/** Stands in for the watch's `screen` global. */
 export class EmulatedScreen implements AlloyScreen {
-  readonly width = 200;
-  readonly height = 228;
-  readonly round = false;
+  readonly width: number = WATCHES[device.platform].width;
+  readonly height: number = WATCHES[device.platform].height;
+  readonly round: boolean = WATCHES[device.platform].round;
   readonly color = true;
   readonly framebuffer = new Framebuffer(this.width, this.height);
   /** Called when the app finishes a frame. */
