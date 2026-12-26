@@ -2,6 +2,12 @@
   "name": "alloy-types",
   "version": "0.0.1",
   "description": "Hand-written starter typings for the Pebble Alloy runtime",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ericfennis/pebble-vite-sdk.git",
+    "directory": "packages/alloy-types"
+  },
   "types": "./index.d.ts",
   "files": [
     "*.d.ts"
