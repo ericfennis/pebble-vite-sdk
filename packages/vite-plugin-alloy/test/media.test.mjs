@@ -3,13 +3,14 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { pickVariant, readManifest, readMedia } from "../dist/media.js";
+import { pickVariant, readManifest, readMedia, readPlatforms } from "../dist/media.js";
 
-test("picks the most specific file for the Pebble Time 2", () => {
-  const names = ["sun.png", "sun~bw.png", "sun~color.png", "sun~color~emery.png", "moon~color.png"];
-  assert.equal(pickVariant("img/sun.png", names), "img/sun~color~emery.png");
-  assert.equal(pickVariant("img/sun.png", names.slice(0, 2)), "img/sun.png");
-  assert.equal(pickVariant("sun.png", []), "sun.png");
+test("picks the most specific file for a watch", () => {
+  const names = ["sun.png", "sun~bw.png", "sun~color.png", "sun~color~emery.png", "sun~color~round~260w.png", "moon~color.png"];
+  assert.equal(pickVariant("img/sun.png", names, "emery"), "img/sun~color~emery.png");
+  assert.equal(pickVariant("img/sun.png", names, "gabbro"), "img/sun~color~round~260w.png");
+  assert.equal(pickVariant("img/sun.png", names.slice(0, 2), "emery"), "img/sun.png");
+  assert.equal(pickVariant("sun.png", [], "emery"), "sun.png");
 });
 
 test("keeps the order of the list and drops other platforms", async (t) => {
@@ -23,8 +24,9 @@ test("keeps the order of the list and drops other platforms", async (t) => {
     { type: "raw", name: "C", file: "c d.bin", targetPlatforms: ["emery"] },
   ];
   await writeFile(join(root, "package.json"), JSON.stringify({ pebble: { resources: { media } } }));
-  const resources = await readMedia(root, await readManifest(root));
-  assert.deepEqual(resources, [
+  const names = async (platform) => (await readMedia(root, await readManifest(root), platform)).map(({ name }) => name);
+  assert.deepEqual(await names("gabbro"), ["A", "B"]);
+  assert.deepEqual(await readMedia(root, await readManifest(root), "emery"), [
     { type: "bitmap", name: "B", url: "/resources/b~color.png" },
     { type: "raw", name: "C", url: "/resources/c%20d.bin" },
   ]);
@@ -34,5 +36,10 @@ test("a project without resources has none", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "alloy-media-"));
   t.after(() => rm(root, { recursive: true }));
   await writeFile(join(root, "package.json"), "{}");
-  assert.deepEqual(await readMedia(root, await readManifest(root)), []);
+  assert.deepEqual(await readMedia(root, await readManifest(root), "emery"), []);
+});
+
+test("shows the watches that the app is for", () => {
+  assert.deepEqual(readPlatforms({ targetPlatforms: ["basalt", "gabbro"] }), ["gabbro"]);
+  assert.deepEqual(readPlatforms({}), ["emery", "gabbro"]);
 });

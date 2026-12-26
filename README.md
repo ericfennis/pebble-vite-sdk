@@ -8,7 +8,7 @@ Pebble's [Alloy](https://developer.repebble.com/guides/alloy/) runs JavaScript o
 
 - **TypeScript**, with typings for the Alloy modules.
 - **Bundling with [Vite](https://vite.dev)**, so you can split your code into files and use npm packages. The watch gets one small module.
-- **A browser preview** that draws with the watch's own fonts and 64 colours. It has the buttons, touch, sensors, storage, web requests and the phone. You can also [host it as a web page](docs/preview.md#host-the-preview).
+- **A browser preview** that draws with the watch's own fonts and 64 colours, for the Pebble Time 2 and the round Pebble Round 2. It has the buttons, touch, sensors, storage, web requests and the phone. You can also [host it as a web page](docs/preview.md#host-the-preview).
 - **[Skills for coding agents](skills/README.md)**, which teach them to make, preview and run an app.
 
 This is an early version. The packages are not on npm yet, so you work inside a clone of this repository, and the API can still change. The preview follows Pebble SDK 4.44.
@@ -110,7 +110,7 @@ The last command needs the developer connection turned on in the Pebble app on y
 ## Not there yet
 
 - The packages on npm.
-- In the preview: the round Pebble Round 2, wakeups, the `timer` module, Piu, vector images, your own font resources, the microphone and an app's settings page. Importing a missing module shows an error that names it.
+- In the preview: wakeups, the `timer` module, Piu, vector images, your own font resources, the microphone and an app's settings page. Importing a missing module shows an error that names it.
 - Typings for every Alloy module.
 
 ## Contributing

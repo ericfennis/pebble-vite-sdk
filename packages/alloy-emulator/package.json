@@ -18,6 +18,10 @@
       "types": "./dist/preview.d.ts",
       "default": "./dist/preview.js"
     },
+    "./watches": {
+      "types": "./dist/watches.d.ts",
+      "default": "./dist/watches.js"
+    },
     "./accelerometer": {
       "types": "./dist/accelerometer.d.ts",
       "default": "./dist/accelerometer.js"
