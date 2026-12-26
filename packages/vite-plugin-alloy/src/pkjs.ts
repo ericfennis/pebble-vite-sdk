@@ -46,7 +46,7 @@ export async function bundlePhoneCode(root: string): Promise<string | undefined>
   if (!output || !("output" in output)) throw new Error(`could not bundle ${ENTRY}`);
   const chunk = output.output[0];
   if (chunk.imports.includes(PROXY) && !isInstalled(root, PROXY)) {
-    throw new Error(`${ENTRY} uses ${PROXY}, which is not installed. Run \`npm install ${PROXY}\` in the app's folder.`);
+    throw new Error(`${ENTRY} uses ${PROXY}, which is not installed. Run \`pnpm add ${PROXY}\` in the app's folder.`);
   }
   return chunk.code;
 }

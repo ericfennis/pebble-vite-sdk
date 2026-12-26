@@ -18,8 +18,8 @@ On a machine without a screen, such as a cloud container, read [references/headl
 ## Build
 
 ```bash
-npm run typecheck -w <name>
-npm run pbw -w <name>          # makes apps/<name>/build/<name>.pbw
+pnpm --filter <name> typecheck
+pnpm --filter <name> pbw          # makes apps/<name>/build/<name>.pbw
 ```
 
 Do not run `pebble build` alone: it packs the bundle that Vite made last. The report's "RAM" line leaves out the JavaScript, so it says nothing about how much memory the app needs.

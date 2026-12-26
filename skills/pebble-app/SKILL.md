@@ -15,16 +15,16 @@ Alloy runs on two watches only: `emery` (Pebble Time 2, 200x228) and `gabbro` (P
 2. **Create it**, from the repository's root:
    ```bash
    node skills/pebble-app/scripts/new-app.mjs tide-clock --title "Tide Clock"   # add --app for an app
-   npm install
-   npm run build:packages
+   pnpm install
+   pnpm build:packages
    ```
-   Run that `npm install` in the root before you add packages to the new app. Until then npm does not know the folder and installs them elsewhere.
+   Add packages to the app with `pnpm --filter <name> add <package>`. Do not add `alloy-types` or `vite-plugin-alloy`: the app gets them from the root, and `pebble build` fails on `workspace:` versions.
 3. **Start from the closest example** and copy it over `src/watch/main.ts`:
    - [examples/watchface.ts](examples/watchface.ts): time, date, battery, timeline peek
    - [examples/app.ts](examples/app.ts): buttons, touch, storage, vibration
    - [examples/web-request.ts](examples/web-request.ts): data from the web
 4. **Work out the layout** before drawing. Add up heights and gaps, and derive positions from `render.width`, `render.unobstructed.height`, `font.height` and `getTextWidth()`, so that it fits both watches.
-5. **Check types**: `npm run typecheck -w <name>`. Vite does not check them.
+5. **Check types**: `pnpm --filter <name> typecheck`. Vite does not check them.
 6. **Look at it** with the `pebble-preview` skill after every change that shows.
 7. **Build and run it** with the `pebble-emulator` skill before you call it done. The preview has your computer's memory and speed.
 

@@ -151,7 +151,7 @@ function loadPlaywright(root) {
       }
     }
   }
-  throw new Error("Playwright is missing. Run: npm install --no-save playwright && npx playwright install chromium");
+  throw new Error("Playwright is missing. Run: pnpm add -wD playwright && pnpm exec playwright install chromium");
 }
 
 async function main() {

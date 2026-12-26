@@ -9,7 +9,7 @@ The preview draws the app on a canvas of the watch's size, with the watch's own 
 
 ## Take screenshots
 
-From the repository's root, with the packages built (`npm run build:packages`, again after changing anything in `packages/`):
+From the repository's root, with the packages built (`pnpm build:packages`, again after changing anything in `packages/`):
 
 ```bash
 node skills/pebble-preview/scripts/preview.mjs apps/tide-clock --time 2026-01-31T10:09 shot:/tmp/shots/day.png
@@ -49,7 +49,7 @@ Then take shots of the hard cases, not only the first screen:
 
 ## Show it to a person
 
-`npm run dev -w <name>` prints an address with the live preview. It reloads on save.
+`pnpm --filter <name> dev` prints an address with the live preview. It reloads on save.
 
 ## What it cannot tell you
 
@@ -59,5 +59,5 @@ Then take shots of the hard cases, not only the first screen:
 ## When it fails
 
 - **`Playwright is missing`:** run the command it prints.
-- **`Failed to resolve entry` or a missing `dist`:** run `npm run build:packages`.
+- **`Failed to resolve entry` or a missing `dist`:** run `pnpm build:packages`.
 - **Fonts do not load:** the first run downloads them from GitHub. Behind a proxy, set `NODE_USE_ENV_PROXY=1`.
