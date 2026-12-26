@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - apps/*
+  - template
+# esbuild works without its install script.
+allowBuilds:
+  esbuild: false

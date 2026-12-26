@@ -17,13 +17,13 @@ This is a community project. It is not made or endorsed by Core Devices or Modda
 
 ## Get started
 
-You need Node 20.19 or later, or 22.12 or later. The preview does not need the Pebble SDK.
+You need Node 20.19 or later, or 22.12 or later, and [pnpm](https://pnpm.io/installation). The preview does not need the Pebble SDK.
 
 ```bash
 git clone https://github.com/ericfennis/pebble-vite-sdk.git
 cd pebble-vite-sdk
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Open the address it prints to see the watchface from `template/`. Change `template/src/watch/main.ts` and save, and the page reloads. The first run downloads the watch's fonts, so it needs internet access.
@@ -32,8 +32,8 @@ Open the address it prints to see the watchface from `template/`. Change `templa
 
 ```bash
 node skills/pebble-app/scripts/new-app.mjs tide-clock    # add --app for an app with buttons
-npm install
-npm run dev -w tide-clock
+pnpm install
+pnpm --filter tide-clock dev
 ```
 
 This copies the template to `apps/tide-clock` and gives it its own `uuid`. Your code goes in `src/watch/main.ts`:
@@ -60,6 +60,8 @@ There are longer examples in [skills/pebble-app/examples](skills/pebble-app/exam
 
 Keep apps in `apps/`, and keep `"type": "module"` out of their `package.json`. Otherwise `pebble build` fails: it looks for packages in the app's own `node_modules`, and it writes a CommonJS config that Node would refuse to load. That is also why the Vite config is named `vite.config.mts`.
 
+Vite, the plugin and the typings are dependencies of the root, not of the app. When an app has dependencies of its own, `pebble build` runs `npm install` in its folder, and npm cannot read pnpm's `workspace:` versions. The `package-lock.json` that this leaves in the app is gitignored.
+
 ## Run it on a watch
 
 This needs the Pebble SDK 4.44:
@@ -72,8 +74,8 @@ pebble sdk install latest
 Then, in the app's folder:
 
 ```bash
-npm run pbw         # writes the .pbw file to build/
-npm run emulator    # builds it and opens it in the Pebble emulator
+pnpm pbw         # writes the .pbw file to build/
+pnpm emulator    # builds it and opens it in the Pebble emulator
 pebble install --phone <IP address of your phone>
 ```
 

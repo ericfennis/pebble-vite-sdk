@@ -4,5 +4,8 @@ build/
 .lock-waf*
 *.pbw
 
+# pebble build runs npm in apps that have dependencies; the lockfile is pnpm-lock.yaml.
+package-lock.json
+
 # Vite writes the watch bundles here; the source lives in src/watch/
 **/src/embeddedjs/main.js

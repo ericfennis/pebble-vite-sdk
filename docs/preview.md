@@ -1,10 +1,10 @@
 # The browser preview
 
-`npm run dev` shows the app on a canvas with the pixels of the watch: 200x228 for the Pebble Time 2 (emery), 260x260 and round for the Pebble Round 2 (gabbro). Pick the watch under the screen, or put `?watch=gabbro` after the address. The list has the watches in `pebble.targetPlatforms` in `package.json`. Drawing goes to a copy of the watch's screen memory, so only its 64 colours can appear. What each call draws was taken from the PebbleOS and Moddable sources.
+`pnpm dev` shows the app on a canvas with the pixels of the watch: 200x228 for the Pebble Time 2 (emery), 260x260 and round for the Pebble Round 2 (gabbro). Pick the watch under the screen, or put `?watch=gabbro` after the address. The list has the watches in `pebble.targetPlatforms` in `package.json`. Drawing goes to a copy of the watch's screen memory, so only its 64 colours can appear. What each call draws was taken from the PebbleOS and Moddable sources.
 
 ## Fonts
 
-The preview uses the watch's own font files. They are not in this repository, because PebbleOS has no licence file for some of them. The first `npm run dev` downloads them from the [PebbleOS repository](https://github.com/coredevices/PebbleOS) into `node_modules/.cache/vite-plugin-alloy`, so that run needs internet access. Behind a proxy, set `NODE_USE_ENV_PROXY=1` (Node 22.21 or 24 and later).
+The preview uses the watch's own font files. They are not in this repository, because PebbleOS has no licence file for some of them. The first `pnpm dev` downloads them from the [PebbleOS repository](https://github.com/coredevices/PebbleOS) into `node_modules/.cache/vite-plugin-alloy`, so that run needs internet access. Behind a proxy, set `NODE_USE_ENV_PROXY=1` (Node 22.21 or 24 and later).
 
 A font name or size that the watch does not have is an error that lists the ones it does.
 
@@ -41,7 +41,7 @@ The values survive a reload; "Reset all" puts them back. `pebble/vibes` shakes t
 
 The preview runs `src/pkjs/index.js` as the phone does, with `Pebble`, `XMLHttpRequest`, `fetch`, `localStorage` and `navigator.geolocation`. `pebble/message` talks to it. Give the class the same `keys`, in the same order, as `pebble.messageKeys` in `package.json`. The Phone group in the panel breaks the connection.
 
-`fetch`, `WebSocket`, `device.network` and location on the watch need Moddable's proxy on the phone. Run `npm install @moddable/pebbleproxy -w <name> --install-strategy=nested` in the root, because `pebble build` only finds packages in the app's own `node_modules`. Declare the sites under `usesPermissions` in `package.json`, as [skills/pebble-app/references/phone.md](../skills/pebble-app/references/phone.md) shows. Then put this in `src/pkjs/index.js`:
+`fetch`, `WebSocket`, `device.network` and location on the watch need Moddable's proxy on the phone. Run `pnpm --filter <name> add @moddable/pebbleproxy` in the root, because `pebble build` only finds packages in the app's own `node_modules`. Declare the sites under `usesPermissions` in `package.json`, as [skills/pebble-app/references/phone.md](../skills/pebble-app/references/phone.md) shows. Then put this in `src/pkjs/index.js`:
 
 ```js
 const proxy = require("@moddable/pebbleproxy");
@@ -66,7 +66,7 @@ The dev server makes the web requests, because a browser page may not read every
 
 ## Host the preview
 
-`npm run build:preview` (or `vite build --mode preview` in the app's folder) writes the preview of your app to `dist/`. Put that folder on any web host, also in a subfolder of a site. To look at it first, run `npx vite preview` in the app's folder. Vite's `--outDir` changes the folder.
+`pnpm build:preview` (or `vite build --mode preview` in the app's folder) writes the preview of your app to `dist/`. Put that folder on any web host, also in a subfolder of a site. To look at it first, run `pnpm vite preview` in the app's folder. Vite's `--outDir` changes the folder.
 
 The page works like the one of the dev server, with these differences:
 
@@ -83,7 +83,7 @@ The page works like the one of the dev server, with these differences:
 - **The timeline peek** appears in one step, without its animation.
 - **The firmware version** and serial number are placeholders.
 - **The proxy** is the preview's own version. It skips the messages between watch and phone, so requests are faster than on the watch.
-- **Globals** of the browser that the watch lacks, such as `TextEncoder` and `btoa`, also work in the preview. `npm run typecheck` finds them.
+- **Globals** of the browser that the watch lacks, such as `TextEncoder` and `btoa`, also work in the preview. `pnpm typecheck` finds them.
 - **Memory and speed** are your computer's. Check the real limits in the Pebble emulator.
 
 Not in the preview yet: vector images, your own font resources, the microphone, wakeups, the `timer` module, Piu and the settings page of an app. Importing a module that is missing shows an error that names it.

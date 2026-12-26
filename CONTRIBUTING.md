@@ -12,25 +12,25 @@ Security problems go through [SECURITY.md](SECURITY.md), not a public issue.
 
 ## Set up
 
-You need Node 20.19 or later, or 22.12 or later.
+You need Node 20.19 or later, or 22.12 or later, and [pnpm](https://pnpm.io/installation).
 
 ```bash
-npm install
-npm run dev          # builds the packages and opens the template in the preview
+pnpm install
+pnpm dev          # builds the packages and opens the template in the preview
 ```
 
-After a change in `packages/`, run `npm run build:packages` again and restart the dev server.
+After a change in `packages/`, run `pnpm build:packages` again and restart the dev server.
 
 ## Check your change
 
 ```bash
-npm run build:packages
-npm run typecheck
-npm test
-npm run build
+pnpm build:packages
+pnpm typecheck
+pnpm test
+pnpm build
 ```
 
-GitHub runs these on every pull request, and also builds the hosted preview. It does not run `pebble build`. If you change the template or the bundling, run `npm run pbw` in `template/` yourself with the Pebble SDK 4.44, and say so in the pull request.
+GitHub runs these on every pull request, and also builds the hosted preview. It does not run `pebble build`. If you change the template or the bundling, run `pnpm pbw` in `template/` yourself with the Pebble SDK 4.44, and say so in the pull request.
 
 ## Match the watch
 

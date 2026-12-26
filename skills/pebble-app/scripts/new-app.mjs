@@ -64,4 +64,4 @@ manifest.pebble.watchapp.watchface = !values.app;
 writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
 
 console.log(`Created apps/${name}, ${values.app ? "an app" : "a watchface"} called "${manifest.pebble.displayName}".
-Next: npm install, then edit apps/${name}/src/watch/main.ts.`);
+Next: pnpm install, then edit apps/${name}/src/watch/main.ts.`);

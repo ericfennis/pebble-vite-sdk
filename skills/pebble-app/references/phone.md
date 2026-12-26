@@ -6,9 +6,9 @@ The watch has no internet of its own. The app's second script, `src/pkjs/index.j
 
 1. Install the proxy into the app's own folder:
    ```bash
-   npm install @moddable/pebbleproxy -w <name>
+   pnpm --filter <name> add @moddable/pebbleproxy
    ```
-   The root's `.npmrc` puts it in the app's own `node_modules`. If it is in the root's from before, `pebble build` stops with `Missing library for @moddable/pebbleproxy`: uninstall it with `-w <name>` and install it again.
+   `pebble build` only finds packages in the app's own `node_modules`, so do not add it to the root. For an app with dependencies it also runs `npm install` itself, which is why npm's output shows up in the build.
 2. Put this in `src/pkjs/index.js`:
    ```js
    const proxy = require("@moddable/pebbleproxy");
