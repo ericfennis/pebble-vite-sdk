@@ -3,7 +3,7 @@ import type { SkinDictionary } from "piu/MC-types";
 import { assetTemplate, readAsset } from "./assets.js";
 import { BLACK, type Shades, TRANSPARENT, parseShades, shadeAt } from "./colors.js";
 import { Texture } from "./texture.js";
-import { wholeNumber } from "./values.js";
+import { given, wholeNumber } from "./values.js";
 import type { View } from "./view.js";
 
 interface Edges {
@@ -95,13 +95,13 @@ export class Skin {
         bounds: { x: number("x"), y: number("y"), width: number("width"), height: number("height") },
         variants: number("variants"),
         states: number("states"),
-        tiles: readEdges((it.tiles ?? it) as Record<string, unknown>),
-        color: it.color === undefined ? undefined : parseShades(it.color, TRANSPARENT),
+        tiles: readEdges((given(it, "tiles") ? it.tiles : it) as Record<string, unknown>),
+        color: given(it, "color") ? parseShades(it.color, TRANSPARENT) : undefined,
       };
       return;
     }
-    const { left = 0, right = 0, top = 0, bottom = 0 } = readEdges((it.borders ?? it) as Record<string, unknown>);
-    const shades = (key: string): Shades => parseShades(it[key] ?? [], TRANSPARENT);
+    const { left = 0, right = 0, top = 0, bottom = 0 } = readEdges((given(it, "borders") ? it.borders : it) as Record<string, unknown>);
+    const shades = (key: string): Shades => parseShades(given(it, key) ? it[key] : [], TRANSPARENT);
     this.#colors = { fill: shades("fill"), stroke: shades("stroke"), borders: { left, right, top, bottom } };
   }
 

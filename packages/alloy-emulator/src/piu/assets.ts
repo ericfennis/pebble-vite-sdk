@@ -1,5 +1,5 @@
 /** Skins, styles and textures that are made once from a dictionary, and then shared. */
-import { isObject } from "./values.js";
+import { given, isObject } from "./values.js";
 
 type Asset = new (dictionary: never) => object;
 
@@ -22,15 +22,15 @@ export function readAsset<T extends object>(
   kind: new (dictionary: never) => T,
 ): T | undefined {
   const lower = name.toLowerCase();
-  const template = dictionary[name];
-  if (template !== undefined) {
+  if (given(dictionary, name)) {
+    const template = dictionary[name];
     if (typeof template !== "function") throw new Error(`${name} is no function`);
     const asset: unknown = template.call(null);
     if (!(asset instanceof kind)) throw new Error(`${name} is no ${lower} template`);
     return asset;
   }
+  if (!given(dictionary, lower)) return undefined;
   const value = dictionary[lower];
-  if (value === undefined) return undefined;
   if (!isObject(value)) throw new Error(`${lower} is no object`);
   return value instanceof kind ? value : shared(kind, value);
 }

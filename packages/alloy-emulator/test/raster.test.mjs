@@ -29,6 +29,10 @@ test("colours keep the top two bits of each channel", () => {
 test("blending has four levels", () => {
   const black = colorFromName("black");
   assert.deepEqual([0, 1, 2, 3].map((level) => blend(WHITE, black, level) & 3), [0, 1, 2, 3]);
+  // To the nearest shade.
+  assert.equal(blend(black, 0b11000010, 1), 0b11000001);
+  assert.equal(blend(black, 0b11000010, 2), 0b11000001);
+  assert.equal(blend(0b11000010, WHITE, 1) & 3, 3);
 });
 
 test("a circle is twice its radius wide", () => {

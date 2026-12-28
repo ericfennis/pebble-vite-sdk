@@ -475,6 +475,7 @@ declare module "piu/MC-types" {
     readonly bottomLeft: 4;
     readonly bottomRight: 8;
   };
+  /** Draws nothing on the watches that run Alloy: PebbleOS cannot invert their colours. */
   interface Inverter extends Content {}
   const Inverter: ContentFactory<Inverter, ContentDictionary>;
   /** Keeps what is on the screen when it is added, for a transition. */

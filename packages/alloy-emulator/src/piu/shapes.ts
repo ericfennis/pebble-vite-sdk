@@ -40,13 +40,11 @@ export class RoundRect extends Content {
   }
 }
 
-/** Turns the colours under it around. */
-export class Inverter extends Content {
-  /** @internal */
-  protected override draw(view: View, _area: Rect): void {
-    view.invert(this.axes[HORIZONTAL].length, this.axes[VERTICAL].length);
-  }
-}
+/**
+ * Turns black and white around on watches without colours. On the ones that
+ * run Alloy it draws nothing, because PebbleOS cannot invert colours.
+ */
+export class Inverter extends Content {}
 
 /** Keeps what is on the screen at the moment that it gets there itself. */
 export class ScreenBuffer extends Content {

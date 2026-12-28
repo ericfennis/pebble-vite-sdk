@@ -3,7 +3,7 @@ import type { Rect } from "../framebuffer.js";
 import type { Application } from "./application.js";
 import { Content, type Dictionary, type Direction, HORIZONTAL, RESIZED, VERTICAL } from "./content.js";
 import { Style } from "./style.js";
-import { flag } from "./values.js";
+import { flag, given } from "./values.js";
 import type { View } from "./view.js";
 
 /** @internal The styles of a content put together, or undefined where there are none. */
@@ -21,8 +21,8 @@ export class Label extends Content {
   protected override read($: unknown, it: Dictionary): void {
     super.read($, it);
     this.#ellipsis = flag(it, "ellipsis") ?? true;
-    if (it.string !== undefined) this.#string = String(it.string);
-    else if (it.contents !== undefined) this.#string = (it.contents as unknown[]).join("");
+    if (given(it, "string")) this.#string = String(it.string);
+    else if (given(it, "contents")) this.#string = (it.contents as unknown[]).join("");
   }
 
   get string(): string | undefined {

@@ -43,7 +43,7 @@ export function blend(src: number, dst: number, level: number): number {
   for (const shift of [4, 2, 0]) {
     const s = (src >> shift) & 3;
     const d = (dst >> shift) & 3;
-    out |= Math.trunc((s * level + d * (3 - level)) / 3) << shift;
+    out |= Math.round((s * level + d * (3 - level)) / 3) << shift;
   }
   return out;
 }

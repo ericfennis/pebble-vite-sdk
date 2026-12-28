@@ -5,7 +5,7 @@ import { readAsset } from "./assets.js";
 import type { Container } from "./container.js";
 import { type Alignment, Skin } from "./skin.js";
 import { Style } from "./style.js";
-import { decimal, flag, int, isObject, wholeNumber } from "./values.js";
+import { decimal, flag, given, int, isObject, wholeNumber } from "./values.js";
 import type { View } from "./view.js";
 
 export type Dictionary = Record<string, unknown>;
@@ -132,9 +132,9 @@ export class Content implements TouchTarget {
     this.exclusiveTouch = flag(it, "exclusiveTouch") ?? this.exclusiveTouch;
     this.multipleTouch = flag(it, "multipleTouch") ?? this.multipleTouch;
     this.#visible = flag(it, "visible") ?? this.#visible;
-    if (it.anchor !== undefined && $) ($ as Dictionary)[it.anchor as string] = this;
+    if (given(it, "anchor") && $) ($ as Dictionary)[it.anchor as string] = this;
     this.behavior = readBehavior(it);
-    if (it.name !== undefined) this.name = String(it.name);
+    if (given(it, "name")) this.name = String(it.name);
     this.#readCoordinates(it);
 
     this.duration = decimal(it, "duration") ?? 0;

@@ -13,7 +13,7 @@ import {
   tell,
 } from "./content.js";
 import { Style } from "./style.js";
-import { isObject } from "./values.js";
+import { given, isObject } from "./values.js";
 import type { View } from "./view.js";
 
 /** A part of a text that has its own touch events. */
@@ -30,7 +30,7 @@ export class Link implements TouchTarget {
 
   /** @internal */
   create($: unknown, it: Dictionary): void {
-    if (it.anchor !== undefined && $) ($ as Dictionary)[it.anchor as string] = this;
+    if (given(it, "anchor") && $) ($ as Dictionary)[it.anchor as string] = this;
     this.behavior = readBehavior(it);
     tell(this, "onCreate", $, it);
   }
@@ -99,6 +99,7 @@ class LineBreaker {
   #word: Token[] = [];
   #space: Token | undefined;
   #spaceWidth = 0;
+  #wasTooLong = false;
 
   constructor(private readonly textWidth: number) {}
 
@@ -122,8 +123,9 @@ class LineBreaker {
       } else if (character === " " || character === "\t" || character === "\u00a0") {
         endWord();
         this.#endWord();
-        this.#space = { text: character, width: font.measure(character), node, isSpace: true };
-        this.#spaceWidth = this.#space.width;
+        this.#spaceWidth = font.measure(character);
+        // The space after a word that is too long counts on the next line, but is not drawn.
+        if (!this.#wasTooLong) this.#space = { text: character, width: this.#spaceWidth, node, isSpace: true };
       } else {
         // These characters are words of their own.
         const breaks = character >= "\u4e00" && character <= "\u9fff";
@@ -157,7 +159,8 @@ class LineBreaker {
       if (this.#space) line.tokens.push(this.#space);
       line.tokens.push(...this.#word);
     }
-    if (endsLine || this.#line.width > this.#width) {
+    this.#wasTooLong = this.#line.width > this.#width;
+    if (endsLine || this.#wasTooLong) {
       // A word that does not fit gets its own line, and is not cut.
       this.#line.spaces = 0;
       this.#emit();
@@ -225,9 +228,9 @@ export class Text extends Content {
   /** @internal */
   protected override read($: unknown, it: Dictionary): void {
     super.read($, it);
-    if (it.blocks !== undefined) this.blocks = it.blocks as TextNode[];
-    else if (it.string !== undefined) this.string = it.string as string;
-    else if (it.contents !== undefined) this.blocks = it.contents as TextNode[];
+    if (given(it, "blocks")) this.blocks = it.blocks as TextNode[];
+    else if (given(it, "string")) this.string = it.string as string;
+    else if (given(it, "contents")) this.blocks = it.contents as TextNode[];
   }
 
   // Content

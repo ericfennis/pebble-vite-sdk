@@ -28,6 +28,8 @@ Images for `new Texture("sun.png")` come from `resources` in `src/embeddedjs/man
 
 The preview follows the endings `-alpha`, `-color` and `-monochrome`, and the parts under `platforms`. It reads PNG files only. `new Texture(1)` is the first image in `package.json`, as for Poco.
 
+`Inverter` draws nothing, as on the watch, because PebbleOS cannot invert colours there. A colour with an opacity below 50% fills with white, also as on the watch.
+
 Not there yet: `SVGImage`, `QRCode`, `Locals` and your own fonts. Using one is an error that says so.
 
 ## Buttons and touch
@@ -116,5 +118,6 @@ Not in the preview yet: vector images, your own font resources, the microphone a
 
 - `alloy-types` is hand-written from the official examples and the Moddable sources, and does not cover every module.
 - Storage, files, messages, `fetch`, WebSocket, location and the accelerometer gave the same results in the Pebble emulator and the preview, in two test apps. The compass, health and the other sensors follow the sources of SDK 4.44 only. Nothing beyond drawing was compared with a watch.
+- A test app for Piu, with ten screens of layout, skins, images, text, scrolling and drawing, logged the same values in the Pebble emulator and the preview. Eight screens gave the same pixels on both watches. The other two differ on the edges of round corners, by at most 146 pixels. Buttons, transitions with a clock and touch in Piu follow the sources only.
 
 The app does build with SDK 4.44 and run in the Pebble emulator. On one test screen, 381 of the 45,600 pixels differed between the emulator and the preview, all of them on smoothed edges and line ends. A watchface with text and filled rectangles gave the same pixels as the emulator on both watches.

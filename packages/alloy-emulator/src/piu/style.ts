@@ -3,7 +3,7 @@ import type { StyleDictionary } from "piu/MC-types";
 import { EmulatedFont } from "../fonts.js";
 import { assetTemplate } from "./assets.js";
 import { BLACK, type Shades, parseShades, shadeAt } from "./colors.js";
-import { wholeNumber } from "./values.js";
+import { given, wholeNumber } from "./values.js";
 import type { View } from "./view.js";
 
 type Horizontal = "left" | "center" | "right" | "justify";
@@ -80,20 +80,20 @@ export function parseFont(font: string): Settings {
   return settings;
 }
 
-function oneOf<T extends string>(value: unknown, options: readonly T[], what: string): T | undefined {
-  if (value === undefined) return undefined;
-  const found = options.find((option) => option === String(value));
-  if (!found) throw new Error(`invalid ${what} alignment`);
+function oneOf<T extends string>(it: Record<string, unknown>, key: string, options: readonly T[]): T | undefined {
+  if (!given(it, key)) return undefined;
+  const found = options.find((option) => option === String(it[key]));
+  if (!found) throw new Error(`invalid ${key} alignment`);
   return found;
 }
 
 function readSettings(it: Record<string, unknown>): Settings {
-  const margins = (it.margins ?? it) as Record<string, unknown>;
+  const margins = (given(it, "margins") ? it.margins : it) as Record<string, unknown>;
   return {
-    ...(it.font === undefined ? {} : parseFont(String(it.font))),
-    color: it.color === undefined ? undefined : parseShades(it.color, BLACK),
-    horizontal: oneOf(it.horizontal, ["center", "left", "right", "justify"], "horizontal"),
-    vertical: oneOf(it.vertical, ["middle", "top", "bottom"], "vertical"),
+    ...(given(it, "font") ? parseFont(String(it.font)) : {}),
+    color: given(it, "color") ? parseShades(it.color, BLACK) : undefined,
+    horizontal: oneOf(it, "horizontal", ["center", "left", "right", "justify"]),
+    vertical: oneOf(it, "vertical", ["middle", "top", "bottom"]),
     indentation: wholeNumber(it, "indentation"),
     leading: wholeNumber(it, "leading"),
     left: wholeNumber(margins, "left"),

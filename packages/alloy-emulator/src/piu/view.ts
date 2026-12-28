@@ -1,12 +1,18 @@
 /** What Piu draws with: the watch's screen, with a stack of origins and clips. */
 import type { EmulatedFont } from "../fonts.js";
 import { OPAQUE } from "../color.js";
+import { device } from "../device.js";
 import { type Framebuffer, type Rect, intersect } from "../framebuffer.js";
 import { fillRect, fillRoundRect } from "../raster.js";
+import { WATCHES, hiddenAtEnds } from "../watches.js";
 import { toScreenColor } from "./colors.js";
 import type { Texture } from "./texture.js";
 
+const WHITE = 0xff;
 const isVisible = (color: number): boolean => color >> 6 > 0;
+
+/** The watch fills with whole colours. For one that is mostly transparent, PebbleOS takes white. */
+const toFill = (color: number): number => (color >> 6 > 1 ? color : WHITE);
 
 export class View {
   readonly #fb: Framebuffer;
@@ -58,22 +64,12 @@ export class View {
 
   fill(color: number, x: number, y: number, width: number, height: number): void {
     const shown = toScreenColor(color);
-    if (width > 0 && height > 0 && isVisible(shown)) fillRect(this.#fb, shown, this.toScreen(x, y, width, height));
+    if (width > 0 && height > 0 && isVisible(shown)) fillRect(this.#fb, toFill(shown), this.toScreen(x, y, width, height));
   }
 
   fillRound(color: number, width: number, height: number, radius: number, corners: number): void {
-    const shown = toScreenColor(color);
-    if (width > 0 && height > 0 && isVisible(shown)) {
-      fillRoundRect(this.#fb, shown, this.toScreen(0, 0, width, height), radius, corners);
-    }
-  }
-
-  /** Turns the colours of an area around. */
-  invert(width: number, height: number): void {
-    const { width: across, pixels, clip } = this.#fb;
-    const area = intersect(clip, this.toScreen(0, 0, width, height));
-    for (let y = area.y; y < area.y + area.height; y++) {
-      for (let x = area.x; x < area.x + area.width; x++) pixels[y * across + x]! ^= 0b111111;
+    if (width > 0 && height > 0) {
+      fillRoundRect(this.#fb, toFill(toScreenColor(color)), this.toScreen(0, 0, width, height), radius, corners);
     }
   }
 
@@ -81,8 +77,11 @@ export class View {
   drawScreen(pixels: Uint8Array, width: number, height: number): void {
     const { width: across, height: down } = this.#fb;
     const { x, y } = this.origin;
+    const { round } = WATCHES[device.platform];
     for (let v = 0; v < Math.min(height, down); v++) {
-      for (let u = 0; u < Math.min(width, across); u++) {
+      // A round screen has nothing to copy in its corners.
+      const hidden = round ? hiddenAtEnds(across, v) : 0;
+      for (let u = hidden; u < Math.min(width, across - hidden); u++) {
         // The watch adds the place of the content twice.
         this.#fb.plot(2 * x + u, 2 * y + v, pixels[v * across + u]!);
       }

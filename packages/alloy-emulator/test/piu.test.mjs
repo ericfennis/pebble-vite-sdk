@@ -10,7 +10,7 @@ import { packImage } from "../dist/piu/texture.js";
 import Timeline from "../dist/piu/timeline.js";
 import { View } from "../dist/piu/view.js";
 
-const { Application, Behavior, Column, Container, Content, Inverter, Label, Row, Scroller, Skin, Style, Text, Transition } = piu;
+const { Application, Behavior, Column, Container, Content, Label, Row, Scroller, Skin, Style, Text, Transition } = piu;
 
 const COLORS = { 0xff: ".", 0xf0: "R", 0xc3: "B", 0xc0: "#", 0xcf: "C" };
 
@@ -119,10 +119,10 @@ test("columns and rows divide the space that is left", () => {
 test("draws from back to front and inside clips", (t) => {
   start(8, 4);
   const clipped = new Container(null, { left: 1, top: 1, width: 3, height: 2, clip: true, contents: [box({ left: 1, top: 0, width: 6, height: 9 })] });
-  show([box({ left: 0, top: 0, width: 2, height: 2 }, "blue"), clipped, new Inverter(null, { left: 6, top: 0, width: 2, height: 1 })]);
-  assert.deepEqual(draw(t), ["BB....##", "BBRR....", "..RR....", "........"]);
+  show([box({ left: 0, top: 0, width: 2, height: 2 }, "blue"), clipped]);
+  assert.deepEqual(draw(t), ["BB......", "BBRR....", "..RR....", "........"]);
   app.remove(app.first);
-  assert.deepEqual(draw(t), ["......##", "..RR....", "..RR....", "........"]);
+  assert.deepEqual(draw(t), ["........", "..RR....", "..RR....", "........"]);
 });
 
 test("a scroller stays inside its contents, or goes round", (t) => {
@@ -277,6 +277,20 @@ test("reads fonts as CSS writes them", () => {
   const style = new Style({ font: "bold 14px Gothic", left: 2, bottom: 3 });
   assert.deepEqual([style.weight, style.size, style.family, style.margins], [700, "14px", "Gothic", { left: 2, bottom: 3 }]);
   assert.deepEqual(style.measure("abc"), { width: 17, height: 17 });
+});
+
+test("values that are undefined count, as on the watch", () => {
+  assert.throws(() => new Skin({ fill: undefined }), /invalid color/);
+  const content = box({ left: undefined, width: 3, height: 3 });
+  show([content]);
+  assert.equal(content.x, 0);
+});
+
+test("fills are whole colours, white below half, or nothing", (t) => {
+  start(3, 1);
+  const pixel = (left, color) => box({ left, top: 0, width: 1, height: 1 }, color);
+  show([pixel(0, "#ff000080"), pixel(1, "#ff00007f"), pixel(2, "#ff00003f")], { skin: fill("blue") });
+  assert.deepEqual(draw(t), ["R.B"]);
 });
 
 test("contents take over the style of what is around them", () => {
