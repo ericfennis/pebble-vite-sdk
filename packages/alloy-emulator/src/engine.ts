@@ -30,5 +30,7 @@ export function extendEngine(): void {
   add(ArrayBuffer.prototype, "concat", function (this: ArrayBuffer, ...parts: (ArrayBuffer | ArrayBufferView)[]) {
     return joinBytes([this, ...parts].map(bytesOf)).buffer;
   });
+  add(globalThis, "setImmediate", (callback: () => void) => setTimeout(callback));
+  add(globalThis, "clearImmediate", (id: number) => clearTimeout(id));
   add(globalThis, "trace", (...args: unknown[]) => console.log(args.join("").replace(/\n$/, "")));
 }

@@ -29,13 +29,19 @@ The panel next to the screen sets what the app reads:
 | Location | `embedded:sensor/Location`, and `navigator.geolocation` on the phone |
 | Motion | `embedded:sensor/Accelerometer` (thousandths of gravity, z is -1000 when the watch lies flat), `embedded:sensor/Compass` (counts counterclockwise) |
 | Health | `pebble/health` |
-| System | 12-hour clock, focus, and the timeline peek for watchfaces |
+| System | 12-hour clock, focus, the timeline peek for watchfaces, and the next wakeup |
 
 The values survive a reload; "Reset all" puts them back. `pebble/vibes` shakes the watch on the page, and `watch.light()` makes it glow.
 
 ## Storage
 
 `localStorage`, `device.keyValue` and `device.files` keep their contents in the browser, per app `uuid`. "Clear the app's storage" in the panel empties them. The watch's limits apply: 2045 bytes for a value, 8 KB for a store, and files with a fixed size in which each part can be written once. Reading past the end of a file is an error.
+
+## Wakeups and timers
+
+`pebble/wakeup` starts the app at a time you choose. The limits are those of PebbleOS: 8 wakeups for an app, at least a minute apart. If the app runs, it gets the "wakeup" event. If it closed, the page starts it again, and `watch.wake` says which wakeup it was. A wakeup that passes while the page is closed starts the app when you open the page. "Wake up now" in the System group skips the wait. The watch can be some seconds late: in the emulator a wakeup started the app 9 seconds after its time.
+
+The `timer` module is there too, with timers that you can pause and change.
 
 ## The phone
 
@@ -86,7 +92,7 @@ The page works like the one of the dev server, with these differences:
 - **Globals** of the browser that the watch lacks, such as `TextEncoder` and `btoa`, also work in the preview. `pnpm typecheck` finds them.
 - **Memory and speed** are your computer's. Check the real limits in the Pebble emulator.
 
-Not in the preview yet: vector images, your own font resources, the microphone, wakeups, the `timer` module, Piu and the settings page of an app. Importing a module that is missing shows an error that names it.
+Not in the preview yet: vector images, your own font resources, the microphone, Piu and the settings page of an app. Importing a module that is missing shows an error that names it.
 
 ## What was compared with the watch
 

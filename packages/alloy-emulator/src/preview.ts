@@ -13,6 +13,7 @@ import { WatchStorage, files, keyValue, openStorage } from "./storage.js";
 import { EmulatedTouch } from "./touch.js";
 import { EmulatedWatch } from "./watch.js";
 import { WatchHeaders, WatchWebSocket, watchFetch } from "./web.js";
+import { nextWakeup, startWakeups } from "./wakeup.js";
 import { PEEK_HEIGHT, type Platform, WATCHES, hiddenAtEnds, isPlatform } from "./watches.js";
 import { nativeFetch, useRelay } from "./web-request.js";
 import WebSocketClient from "./websocket-client.js";
@@ -53,7 +54,7 @@ const STYLE = `
   .slider input { grid-area: 2 / 1 / 3 / 3; width: 100%; margin: 4px 0 0; accent-color: #55aaff; }
   output { grid-area: 1 / 2; color: #9a9fa8; font-variant-numeric: tabular-nums; }
   .row { display: flex !important; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
-  .row button { flex: 1; }
+  .row button { flex: 1; white-space: nowrap; }
   select { font: inherit; color: inherit; background: #26282c; border: 1px solid #3a3d42; border-radius: 6px; padding: 4px 8px; }
   canvas { display: block; image-rendering: pixelated; }
   .bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 16px; }
@@ -62,7 +63,8 @@ const STYLE = `
     font: inherit; color: inherit; cursor: pointer; padding: 6px 12px;
     background: #26282c; border: 1px solid #3a3d42; border-radius: 6px;
   }
-  button:hover { background: #303338; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:hover:enabled { background: #303338; }
   button[aria-pressed="true"] { background: #d8dade; border-color: #d8dade; color: #17181a; }
   button:focus-visible { outline: 2px solid #55aaff; outline-offset: 2px; }
   pre {
@@ -212,6 +214,9 @@ export async function startPreview(options: PreviewOptions): Promise<void> {
   const platforms = Object.keys(resources).filter(isPlatform);
   const notes = problemNotes();
   chooseWatch(platforms);
+  // Takes the browser's own localStorage, before the app's replaces it.
+  openStorage(uuid, window.localStorage);
+  const wake = startWakeups();
   const screen = new EmulatedScreen();
   const canvas = element("canvas", { width: screen.width, height: screen.height });
   canvas.setAttribute("role", "img");
@@ -317,17 +322,16 @@ export async function startPreview(options: PreviewOptions): Promise<void> {
     present();
     const again = element("button", { type: "button", textContent: "Start it again" });
     again.addEventListener("click", () => location.reload());
-    status.replaceChildren("The app closed. ", again);
+    const next = nextWakeup();
+    status.replaceChildren(next ? "The app closed. A wakeup will start it again. " : "The app closed. ", again);
     main.append(status);
   });
 
-  // Takes the browser's own localStorage, before the app's replaces it.
-  openStorage(uuid, window.localStorage);
   useRelay(relayUrl);
   extendEngine();
   install({
     screen,
-    watch: new EmulatedWatch(),
+    watch: new EmulatedWatch(wake),
     device: deviceGlobal,
     localStorage: new WatchStorage(),
     fetch: watchFetch,

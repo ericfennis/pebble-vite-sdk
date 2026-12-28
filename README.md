@@ -123,7 +123,7 @@ The last command needs the developer connection turned on in the Pebble app on y
 ## Not there yet
 
 - The packages on npm.
-- In the preview: wakeups, the `timer` module, Piu, vector images, your own font resources, the microphone and an app's settings page. Importing a missing module shows an error that names it.
+- In the preview: Piu, vector images, your own font resources, the microphone and an app's settings page. Importing a missing module shows an error that names it.
 - Typings for every Alloy module.
 
 ## Contributing

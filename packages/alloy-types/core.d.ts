@@ -149,6 +149,8 @@ declare const console: { log(...args: unknown[]): void };
 
 declare function setTimeout(callback: () => void, delay?: number): number;
 declare function setInterval(callback: () => void, delay?: number): number;
+declare function setImmediate(callback: () => void): number;
+declare function clearImmediate(id: number | undefined): void;
 declare function clearTimeout(id: number | undefined): void;
 declare function clearInterval(id: number | undefined): void;
 
@@ -338,6 +340,45 @@ declare module "pebble/vibes" {
     static pattern(durations: number[]): void;
     static cancel(): void;
   }
+}
+
+declare module "pebble/wakeup" {
+  /** Starts the app at a time, also when it is not running. */
+  const WakeUp: {
+    /**
+     * Returns the id of the wakeup. `time` is in milliseconds since 1970 and is cut off to seconds. `cookie`
+     * is a whole number of your own, which comes back in `watch.wake` or the "wakeup" event. With `notifyIfMissed` the watch tells the user when
+     * it was off at that time. All three are needed; the watch gives an error without the last one.
+     *
+     * An error with -4 means that the time is not in the future, -7 that the app has 8 wakeups already, and
+     * -8 that it has another one less than a minute away.
+     */
+    schedule(time: number, cookie: number, notifyIfMissed: boolean): number;
+    /** `time` only means something when `scheduled` is true. */
+    query(id: number): { time: number; scheduled: boolean };
+    /** Without an id: all of the app's wakeups. */
+    cancel(id?: number): void;
+  };
+  export default WakeUp;
+}
+
+declare module "timer" {
+  export type TimerCallback = (timer: Timer) => void;
+
+  /** One that does not repeat is gone after it fires. */
+  class Timer {
+    private constructor();
+    private readonly brand: unknown;
+    /** Fires after `interval` milliseconds, and then every `repeat` milliseconds unless that is 0. */
+    static set(callback: TimerCallback, interval?: number, repeat?: number): Timer;
+    static repeat(callback: TimerCallback, interval: number): Timer;
+    /** Changes the times of a timer. Without an interval it pauses. */
+    static schedule(timer: Timer, interval?: number, repeat?: number): void;
+    static clear(timer: Timer | undefined | null): void;
+    /** Stops the whole app for a while. */
+    static delay(milliseconds: number): void;
+  }
+  export default Timer;
 }
 
 declare module "pebble/health" {

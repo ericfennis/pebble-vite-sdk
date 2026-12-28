@@ -47,7 +47,7 @@ Do not write Alloy calls from memory. In this order:
 
 1. `packages/alloy-types/*.d.ts`: the typings for SDK 4.44, with the watch's limits in the comments.
 2. [references/drawing.md](references/drawing.md) for fonts, colours, shapes and images, and [references/phone.md](references/phone.md) for the web, location and messages.
-3. The Alloy guides, for what the typings leave out, such as Piu, wakeups, dictation and vector images. All of them in one file: https://developer.repebble.com/guides/alloy/llms-full.txt. One page at a time: add `.md` to its address, as in https://developer.repebble.com/guides/alloy/health.md.
+3. The Alloy guides, for what the typings leave out, such as Piu, dictation and vector images. All of them in one file: https://developer.repebble.com/guides/alloy/llms-full.txt. One page at a time: add `.md` to its address, as in https://developer.repebble.com/guides/alloy/health.md.
 4. The SDK's own typings, in `toolchain/moddable/typings/pebble/` inside the folder that `pebble sdk include-path emery` points into.
 
 The guides describe plain JavaScript projects. Where they differ from this skill about project files, follow this skill. For a module that `alloy-types` lacks, add the declarations you use to it.

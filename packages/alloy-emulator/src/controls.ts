@@ -3,6 +3,7 @@ import { type ButtonName, type DeviceState, device } from "./device.js";
 import { element } from "./dom.js";
 import type { EmulatedScreen } from "./screen.js";
 import { clearStorage } from "./storage.js";
+import { fireNextWakeup, nextWakeup } from "./wakeup.js";
 
 type KeysOf<T> = { [K in keyof DeviceState]: DeviceState[K] extends T ? K : never }[keyof DeviceState];
 
@@ -44,7 +45,7 @@ function checkbox(label: string, key: KeysOf<boolean>): HTMLElement {
   return element("label", {}, input, label);
 }
 
-function action(label: string, run: () => void): HTMLElement {
+function action(label: string, run: () => void): HTMLButtonElement {
   const button = element("button", { type: "button", textContent: label });
   button.addEventListener("click", run);
   return button;
@@ -58,6 +59,20 @@ function numberField(label: string, key: KeysOf<number>, min: number, max: numbe
   });
   device.on(key, () => (input.value = `${device.state[key]}`));
   return element("label", { className: "row" }, label, input);
+}
+
+/** Shows when the next wakeup is, with a way to skip the wait. */
+function wakeupRow(): HTMLElement {
+  const text = element("span", {});
+  const button = action("Wake up now", fireNextWakeup);
+  const update = (): void => {
+    const next = nextWakeup();
+    text.textContent = next ? `Wakeup ${next.toLocaleString(undefined, { dateStyle: "short", timeStyle: "medium" })}` : "No wakeups";
+    button.disabled = !next;
+  };
+  update();
+  device.on("wakeupsChanged", update);
+  return element("div", { className: "row" }, text, button);
 }
 
 function ownLocation(): HTMLElement {
@@ -148,6 +163,7 @@ export function sensorPanel(): HTMLElement {
       checkbox("12-hour clock", "hour12"),
       checkbox("Something covers the app", "covered"),
       ...(device.watchface ? [checkbox("Timeline peek", "timelinePeek")] : []),
+      wakeupRow(),
     ),
     action("Clear the app's storage", () => {
       clearStorage();

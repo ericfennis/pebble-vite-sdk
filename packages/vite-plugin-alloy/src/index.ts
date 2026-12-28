@@ -52,6 +52,8 @@ const SHIMS: Record<string, string> = {
   "pebble/health": "alloy-emulator/health",
   "pebble/message": "alloy-emulator/message",
   "pebble/vibes": "alloy-emulator/vibes",
+  "pebble/wakeup": "alloy-emulator/wakeup",
+  timer: "alloy-emulator/timer",
 };
 
 const PREVIEW_ID = "virtual:alloy-preview";

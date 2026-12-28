@@ -60,6 +60,8 @@ interface Actions {
   backlight: boolean;
   /** The heart rate crossed the app's threshold. */
   healthAlert: void;
+  wakeup: { id: number; cookie: number };
+  wakeupsChanged: void;
   /** The app leaves the screen. */
   close: void;
   /** Something that goes wrong on the watch without any error; the preview explains it. */

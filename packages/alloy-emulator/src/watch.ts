@@ -1,5 +1,10 @@
 import { device } from "./device.js";
+import type { Wake } from "./wakeup.js";
 import { WATCHES } from "./watches.js";
+
+// Launch reasons of PebbleOS.
+const LAUNCHED_BY_USER = 1;
+const LAUNCHED_BY_WAKEUP = 3;
 
 const UNITS = { secondchange: 1000, minutechange: 60_000, hourchange: 3_600_000, daychange: 86_400_000 };
 type TimeEvent = keyof typeof UNITS;
@@ -23,12 +28,16 @@ export class EmulatedWatch implements AlloyWatch {
   readonly model: number = WATCHES[device.platform].model;
   /** A placeholder; the preview is no particular version. */
   readonly firmwareVersion = { major: 4, minor: 9, patch: 0 };
-  readonly launch = { reason: 1, arguments: 0 };
-  readonly wake = undefined;
+  readonly launch: { reason: number; arguments: number };
+  readonly wake: Wake | undefined;
   readonly #listeners = new Map<string, Listener[]>();
   #ticking = false;
 
-  constructor() {
+  /** `wake` is the wakeup that starts the app; otherwise the user does. */
+  constructor(wake?: Wake) {
+    this.wake = wake;
+    this.launch = { reason: wake ? LAUNCHED_BY_WAKEUP : LAUNCHED_BY_USER, arguments: 0 };
+    device.on("wakeup", (wake) => this.#dispatch("wakeup", () => ({ ...wake })));
     for (const key of ["phoneConnected", "pebblekitConnected"] as const) {
       device.on(key, () => this.#dispatch("connected", undefined));
     }
