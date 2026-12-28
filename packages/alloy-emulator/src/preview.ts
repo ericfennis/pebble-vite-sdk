@@ -8,6 +8,9 @@ import { loadFonts } from "./fonts.js";
 import HTTPClient from "./http-client.js";
 import { link } from "./link.js";
 import { type PhoneCode, startPhone } from "./phone.js";
+import { startPiu } from "./piu/host.js";
+import { piu } from "./piu/index.js";
+import { type PiuImage, loadPiuImages } from "./piu/texture.js";
 import { EmulatedScreen, peekVisible } from "./screen.js";
 import { WatchStorage, files, keyValue, openStorage } from "./storage.js";
 import { EmulatedTouch } from "./touch.js";
@@ -197,6 +200,8 @@ export interface PreviewOptions {
   fontsUrl: string;
   /** The images for each watch that the app is for. */
   resources: Partial<Record<Platform, Resource[]>>;
+  /** The images of manifest.json, for Piu. */
+  piuImages: Partial<Record<Platform, PiuImage[]>>;
   /** Imports the app, after everything it relies on is in place. */
   load: () => Promise<unknown>;
 }
@@ -208,7 +213,7 @@ async function readFont(url: string): Promise<ArrayBuffer> {
 }
 
 export async function startPreview(options: PreviewOptions): Promise<void> {
-  const { watchface, uuid, phone, relayUrl, fontsUrl, resources, load } = options;
+  const { watchface, uuid, phone, relayUrl, fontsUrl, resources, piuImages, load } = options;
   device.watchface = watchface;
   restoreState();
   const platforms = Object.keys(resources).filter(isPlatform);
@@ -337,9 +342,15 @@ export async function startPreview(options: PreviewOptions): Promise<void> {
     fetch: watchFetch,
     Headers: WatchHeaders,
     WebSocket: WatchWebSocket,
+    ...piu,
   });
   try {
-    await Promise.all([loadFonts((file) => readFont(`${fontsUrl}/${file}`)), loadBitmaps(resources[device.platform] ?? [])]);
+    await Promise.all([
+      loadFonts((file) => readFont(`${fontsUrl}/${file}`)),
+      loadBitmaps(resources[device.platform] ?? []),
+      loadPiuImages(piuImages[device.platform] ?? []),
+      startPiu(screen),
+    ]);
     status.remove();
     const app = load();
     // The phone starts later than the watch, so its first message finds the app ready. The app can

@@ -1,3 +1,4 @@
+/// <reference path="./piu.d.ts" />
 /**
  * Typings for the Pebble Alloy runtime of SDK 4.44, without the web's own
  * globals, which are in web.d.ts.

@@ -12,6 +12,26 @@ A font name or size that the watch does not have is an error that lists the ones
 
 List images in `package.json` under `pebble.resources.media`, with the files in `resources/`. `new Poco.PebbleBitmap(1)` is the first entry in that list. File variants such as `sun~color.png` or `sun~round.png` are picked as the SDK does, and colours are reduced to the watch's 64.
 
+## Piu
+
+An app can use Piu instead of Poco. `import {} from "piu/MC"` makes `Application`, `Label`, `Skin` and the others global, as on the watch, and `piu/Timeline` is there for animations. `alloy-types` has typings for them.
+
+Images for `new Texture("sun.png")` come from `resources` in `src/embeddedjs/manifest.json`, with the file next to it:
+
+```json
+{
+  "include": ["$(MODDABLE)/examples/manifest_mod.json"],
+  "modules": { "*": "./main" },
+  "resources": { "*": "./sun" }
+}
+```
+
+The preview follows the endings `-alpha`, `-color` and `-monochrome`, and the parts under `platforms`. It reads PNG files only. `new Texture(1)` is the first image in `package.json`, as for Poco.
+
+`Inverter` draws nothing, as on the watch, because PebbleOS cannot invert colours there. A colour with an opacity below 50% fills with white, also as on the watch.
+
+Not there yet: `SVGImage`, `QRCode`, `Locals` and your own fonts. Using one is an error that says so.
+
 ## Buttons and touch
 
 Buttons and touch only work in apps, so set `pebble.watchapp.watchface` to `false` in `package.json`. In a watchface, importing `pebble/button` is an error, as on the watch, and touch reports nothing. SDK 4.44 has no `device.sensor.Touch.available`.
@@ -92,11 +112,12 @@ The page works like the one of the dev server, with these differences:
 - **Globals** of the browser that the watch lacks, such as `TextEncoder` and `btoa`, also work in the preview. `pnpm typecheck` finds them.
 - **Memory and speed** are your computer's. Check the real limits in the Pebble emulator.
 
-Not in the preview yet: vector images, your own font resources, the microphone, Piu and the settings page of an app. Importing a module that is missing shows an error that names it.
+Not in the preview yet: vector images, your own font resources, the microphone and the settings page of an app. Importing a module that is missing shows an error that names it.
 
 ## What was compared with the watch
 
 - `alloy-types` is hand-written from the official examples and the Moddable sources, and does not cover every module.
 - Storage, files, messages, `fetch`, WebSocket, location and the accelerometer gave the same results in the Pebble emulator and the preview, in two test apps. The compass, health and the other sensors follow the sources of SDK 4.44 only. Nothing beyond drawing was compared with a watch.
+- A test app for Piu, with ten screens of layout, skins, images, text, scrolling and drawing, logged the same values in the Pebble emulator and the preview. Eight screens gave the same pixels on both watches. The other two differ on the edges of round corners, by at most 146 pixels. Touch and running transitions in Piu follow the sources only.
 
 The app does build with SDK 4.44 and run in the Pebble emulator. On one test screen, 381 of the 45,600 pixels differed between the emulator and the preview, all of them on smoothed edges and line ends. A watchface with text and filled rectangles gave the same pixels as the emulator on both watches.
