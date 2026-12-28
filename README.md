@@ -11,7 +11,7 @@ Pebble's [Alloy](https://developer.repebble.com/guides/alloy/) runs JavaScript o
 - **A browser preview** that draws with the watch's own fonts and 64 colours, for the Pebble Time 2 and the round Pebble Round 2. It has the buttons, touch, sensors, storage, web requests and the phone. You can also [host it as a web page](docs/preview.md#host-the-preview).
 - **[Skills for coding agents](skills/README.md)**, which teach them to make, preview and run an app.
 
-This is an early version. The packages are not on npm yet, so you work inside a clone of this repository, and the API can still change. The preview follows Pebble SDK 4.44.
+This is an early version. The packages are not on npm yet, so for now you work inside a clone of this repository, and the API can still change. The preview follows Pebble SDK 4.44.
 
 This is a community project. It is not made or endorsed by Core Devices or Moddable.
 
@@ -19,28 +19,37 @@ This is a community project. It is not made or endorsed by Core Devices or Modda
 
 You need Node 20.19 or later, or 22.12 or later, and [pnpm](https://pnpm.io/installation). The preview does not need the Pebble SDK.
 
+> [!NOTE]
+> The packages are not on npm yet, so `pnpm create pebble-vite` does not work today. Until then, [make your app inside a clone](#work-inside-this-repository). The rest of this section is the same.
+
+### 1. Create a project
+
 ```bash
-git clone https://github.com/ericfennis/pebble-vite-sdk.git
-cd pebble-vite-sdk
+pnpm create pebble-vite
+```
+
+It asks for a name, and whether you want a watchface or an app. A watchface shows the time. An app has buttons and touch.
+
+### 2. Open the preview
+
+```bash
+cd my-watchface    # the name you chose
 pnpm install
 pnpm dev
 ```
 
-Open the address it prints to see the watchface from `template/`. Change `template/src/watch/main.ts` and save, and the page reloads. The first run downloads the watch's fonts, so it needs internet access.
+Open the address it prints to see your project on a watch screen. The first run downloads the watch's fonts, so it needs internet access.
 
-## Make your own app
+### 3. Start programming
 
-```bash
-node skills/pebble-app/scripts/new-app.mjs tide-clock    # add --app for an app with buttons
-pnpm install
-pnpm --filter tide-clock dev
-```
+**Open `src/watch/main.ts`.** This is where your code starts running on the watch. Save a change, and the preview reloads.
 
-This copies the template to `apps/tide-clock` and gives it its own `uuid`. Your code goes in `src/watch/main.ts`:
+To begin with something small, replace everything in it with this:
 
 ```ts
 import Poco from "commodetto/Poco";
 
+// Poco draws on the screen. Make fonts and colours once, up here.
 const render = new Poco(screen);
 const font = new render.Font("Bitham-Black", 30);
 const black = render.makeColor(0, 0, 0);
@@ -56,21 +65,19 @@ function draw(): void {
 draw();
 ```
 
-There are longer examples in [skills/pebble-app/examples](skills/pebble-app/examples).
+Change `"Hello"`, or the `10, 10` that says how far from the left and the top the text starts. To draw again every minute, as a watchface does, add `watch.addEventListener("minutechange", draw);` at the end.
 
-Keep apps in `apps/`, and keep `"type": "module"` out of their `package.json`. Otherwise `pebble build` fails: it looks for packages in the app's own `node_modules`, and it writes a CommonJS config that Node would refuse to load. That is also why the Vite config is named `vite.config.mts`.
+As your code grows, split it into more files in `src/watch/` and import them from `main.ts`. These are the files you will use:
 
-Vite, the plugin and the typings are dependencies of the root, not of the app. When an app has dependencies of its own, `pebble build` runs `npm install` in its folder, and npm cannot read pnpm's `workspace:` versions. The `package-lock.json` that this leaves in the app is gitignored.
+| File | What it is for |
+| --- | --- |
+| `src/watch/main.ts` | Your code for the watch. Start here |
+| `src/pkjs/index.js` | Code that runs on the phone. You can leave it alone at first |
+| `package.json` | The name on the watch (`displayName`), and images under `resources` |
 
-## Start a project of its own
+Leave `src/embeddedjs/` and `src/c/` alone: they belong to the build.
 
-`create-pebble-vite` sets up a project outside this repository. It asks for a name, and whether you want a watchface or an app:
-
-```bash
-pnpm create pebble-vite
-```
-
-This works once the packages are on npm. Until then, make your app inside a clone, as above.
+For more, see the [examples](skills/pebble-app/examples), the [fonts, colours and shapes](skills/pebble-app/references/drawing.md) you can draw with, and the [Alloy guides](https://developer.repebble.com/guides/alloy/).
 
 ## Run it on a watch
 
@@ -81,7 +88,7 @@ uv tool install pebble-tool
 pebble sdk install latest
 ```
 
-Then, in the app's folder:
+Then, in your project's folder:
 
 ```bash
 pnpm pbw         # writes the .pbw file to build/
@@ -90,6 +97,25 @@ pebble install --phone <IP address of your phone>
 ```
 
 The last command needs the developer connection turned on in the Pebble app on your phone.
+
+## Work inside this repository
+
+Use this until the packages are on npm, or to change the toolkit itself:
+
+```bash
+git clone https://github.com/ericfennis/pebble-vite-sdk.git
+cd pebble-vite-sdk
+node skills/pebble-app/scripts/new-app.mjs my-watchface    # add --app for an app
+pnpm install
+pnpm build:packages
+pnpm --filter my-watchface dev
+```
+
+Your app is now in `apps/my-watchface`, and you start in `apps/my-watchface/src/watch/main.ts`. To see the template itself, run `pnpm dev`.
+
+Keep apps in `apps/`, and keep `"type": "module"` out of their `package.json`. Otherwise `pebble build` fails: it looks for packages in the app's own `node_modules`, and it writes a CommonJS config that Node would refuse to load. That is also why the Vite config is named `vite.config.mts`.
+
+Vite, the plugin and the typings are dependencies of the root, not of the app. When an app has dependencies of its own, `pebble build` runs `npm install` in its folder, and npm cannot read pnpm's `workspace:` versions. The `package-lock.json` that this leaves in the app is gitignored.
 
 ## What is in this repository
 
