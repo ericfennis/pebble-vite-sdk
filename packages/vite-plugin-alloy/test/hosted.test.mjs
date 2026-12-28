@@ -39,6 +39,17 @@ test("builds the preview as a page for any folder of a site", async (t) => {
   await assert.rejects(readdir(join(root, "src/embeddedjs")), "the watch bundle is a build of its own");
 });
 
+test("the page has the images of Piu", async (t) => {
+  const root = await project(t);
+  await mkdir(join(root, "src/embeddedjs"));
+  await writeFile(join(root, "src/embeddedjs/face.png"), Buffer.alloc(9000, 2));
+  await writeFile(join(root, "src/embeddedjs/manifest.json"), JSON.stringify({ resources: { "*": "./face" } }));
+  await writeFile(join(root, "src/watch/main.ts"), 'import {} from "piu/MC"; import Timeline from "piu/Timeline"; console.log(Timeline);');
+  await run(root, "preview");
+  const names = await readdir(join(root, "dist/assets"));
+  assert.ok(names.some((name) => /^face.*\.png$/.test(name)), String(names));
+});
+
 test("an error in the phone's code stops the build of the page", async (t) => {
   const root = await project(t);
   await writeFile(join(root, "src/pkjs/index.js"), "not javascript(");

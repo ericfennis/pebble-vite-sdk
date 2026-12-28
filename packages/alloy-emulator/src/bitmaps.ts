@@ -1,4 +1,5 @@
 import { OPAQUE } from "./color.js";
+import { type DecodedImage, decodePng } from "./png.js";
 
 /** An entry of `resources.media` in package.json. Its resource number is its place in the list. */
 export interface Resource {
@@ -30,16 +31,26 @@ export function toPebblePixels(rgba: Uint8ClampedArray): Uint8Array {
   });
 }
 
-async function decode(url: string): Promise<Image> {
+export async function decodeImage(url: string): Promise<DecodedImage> {
   const response = await fetch(url);
   if (!response.ok || !response.headers.get("Content-Type")?.startsWith("image/")) {
     throw new Error(`file not found: ${decodeURI(url)}`);
   }
-  const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: "none" });
+  const file = await response.blob();
+  return (await decodePng(new Uint8Array(await file.arrayBuffer()))) ?? decodeWithCanvas(file);
+}
+
+async function decodeWithCanvas(file: Blob): Promise<DecodedImage> {
+  const bitmap = await createImageBitmap(file, { colorSpaceConversion: "none" });
   const { width, height } = bitmap;
   const ctx = new OffscreenCanvas(width, height).getContext("2d")!;
   ctx.drawImage(bitmap, 0, 0);
-  return { width, height, pixels: toPebblePixels(ctx.getImageData(0, 0, width, height).data) };
+  return { width, height, rgba: ctx.getImageData(0, 0, width, height).data };
+}
+
+async function decode(url: string): Promise<Image> {
+  const { width, height, rgba } = await decodeImage(url);
+  return { width, height, pixels: toPebblePixels(rgba) };
 }
 
 /** Decodes all images up front, because the watch's constructor cannot wait. */

@@ -1,9 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Platform } from "alloy-emulator/watches";
 import type { Plugin, UserConfig } from "vite";
 import { FONT_SOURCE, FontStore } from "./fonts.js";
 import { type Resource, readManifest, readMedia, readPlatforms } from "./media.js";
+import { type PiuImageFile, readPiuImages } from "./piu-images.js";
 import { bundlePhoneCode } from "./pkjs.js";
 import { relay } from "./relay.js";
 
@@ -53,6 +55,8 @@ const SHIMS: Record<string, string> = {
   "pebble/message": "alloy-emulator/message",
   "pebble/vibes": "alloy-emulator/vibes",
   "pebble/wakeup": "alloy-emulator/wakeup",
+  "piu/MC": "alloy-emulator/piu",
+  "piu/Timeline": "alloy-emulator/piu/timeline",
   timer: "alloy-emulator/timer",
 };
 
@@ -184,7 +188,8 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
       const preview = JSON.stringify(emulatorFile("alloy-emulator/preview"));
       const app = JSON.stringify(resolve(root, entry));
       const manifest = await readManifest(root);
-      const describe = async ({ type, name, url }: Resource): Promise<string> => {
+      /** An object literal, whose address follows the page when it moves. */
+      const describe = async ({ url, ...rest }: Resource | PiuImageFile): Promise<string> => {
         let address = JSON.stringify(url);
         if (hosting) {
           const file = decodeURI(url);
@@ -192,14 +197,18 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
           const reference = this.emitFile({ type: "asset", name: basename(file), source });
           address = `import.meta.ROLLUP_FILE_URL_${reference}`;
         }
-        return `{ type: ${JSON.stringify(type)}, name: ${JSON.stringify(name)}, url: ${address} }`;
+        return `{ ...${JSON.stringify(rest)}, url: ${address} }`;
       };
-      const resources = await Promise.all(
-        readPlatforms(manifest).map(async (platform) => {
-          const media = await readMedia(root, manifest, platform);
-          return `${platform}: [${await Promise.all(media.map(describe))}]`;
-        }),
-      );
+      const forEachPlatform = async (
+        read: (platform: Platform) => Promise<(Resource | PiuImageFile)[]>,
+      ): Promise<string> => {
+        const lists = readPlatforms(manifest).map(
+          async (platform) => `${platform}: [${await Promise.all((await read(platform)).map(describe))}]`,
+        );
+        return `{ ${(await Promise.all(lists)).join(", ")} }`;
+      };
+      const resources = await forEachPlatform((platform) => readMedia(root, manifest, platform));
+      const piuImages = await forEachPlatform((platform) => readPiuImages(root, outDir, platform));
       const phone = {
         messageKeys: manifest.messageKeys ?? [],
         ...(await bundlePhoneCode(root).then(
@@ -220,7 +229,8 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
         // GitHub, because not all of them may be copied to other sites.
         `  relayUrl: ${JSON.stringify(hosting ? undefined : RELAY_URL)},`,
         `  fontsUrl: ${JSON.stringify(hosting ? FONT_SOURCE : FONTS_URL)},`,
-        `  resources: { ${resources.join(", ")} },`,
+        `  resources: ${resources},`,
+        `  piuImages: ${piuImages},`,
         `  load: () => import(${app}),`,
         `});`,
       ].join("\n");
@@ -230,9 +240,11 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
       // Vite does not link package.json, the images or the phone's code to a
       // module, so changes to them need a push.
       const manifest = resolve(root, "package.json");
-      const folders = ["resources", "src/pkjs"].map((folder) => resolve(root, folder) + sep);
+      const folders = ["resources", "src/pkjs", outDir].map((folder) => resolve(root, folder) + sep);
       server.watcher.on("all", (_event, path) => {
         const file = resolve(path);
+        // The bundle in the last folder is for the watch only.
+        if (file === resolve(root, outDir, "main.js")) return;
         if (file !== manifest && !folders.some((folder) => file.startsWith(folder))) return;
         const { moduleGraph, hot } = server.environments.client;
         const preview = moduleGraph.getModuleById(`\0${PREVIEW_ID}`);
