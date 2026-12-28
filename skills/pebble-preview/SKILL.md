@@ -43,7 +43,7 @@ Open each PNG and look at it. Check that:
 Then take shots of the hard cases, not only the first screen:
 
 - **Every watch in `targetPlatforms`:** the corners of the Round 2 are not there, so look at the top and bottom rows.
-- **Watchfaces:** wide and narrow times (`20:08`, `11:11`), both clock formats (`"set:12-hour clock=on"`), a long day and month name, an empty battery, `"set:Timeline peek=on"`.
+- **Watchfaces:** wide and narrow times (`20:08`, `11:11`), both clock formats (`"set:12-hour clock=on"`), a long day and month name, an empty battery, `"click:Trigger notification"`, which covers the bottom of the screen.
 - **Apps:** every screen, the largest and smallest values, each button, a tap just outside a target.
 - **Apps with web data:** `set:Connected=off` before the first answer and after it.
 

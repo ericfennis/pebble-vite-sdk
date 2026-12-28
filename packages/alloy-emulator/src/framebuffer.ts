@@ -33,6 +33,12 @@ export class Framebuffer {
     this.clip = this.bounds;
   }
 
+  copy(): Framebuffer {
+    const copy = new Framebuffer(this.width, this.height);
+    copy.pixels.set(this.pixels);
+    return copy;
+  }
+
   /** `level` is the coverage of the pixel, from 0 (none) to 3 (full). */
   plot(x: number, y: number, color: number, level = 3): void {
     const { clip } = this;

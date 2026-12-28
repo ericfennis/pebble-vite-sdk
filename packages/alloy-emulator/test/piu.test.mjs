@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { loadFonts } from "../dist/fonts.js";
 import { Framebuffer } from "../dist/framebuffer.js";
 import { useHost } from "../dist/piu/application.js";
 import { easings } from "../dist/piu/easing.js";
@@ -9,6 +8,7 @@ import { parseFont } from "../dist/piu/style.js";
 import { packImage } from "../dist/piu/texture.js";
 import Timeline from "../dist/piu/timeline.js";
 import { View } from "../dist/piu/view.js";
+import { loadDotFonts } from "../test-support/dot-font.mjs";
 
 const { Application, Behavior, Column, Container, Content, Label, Row, Scroller, Skin, Style, Text, Transition } = piu;
 
@@ -19,28 +19,10 @@ let app;
 let link;
 let closed;
 
-/** A font of 14 pixels high, in which every character is a dot and 5 pixels wide. */
-function dotFont() {
-  const characters = Array.from({ length: 95 }, (_, i) => 32 + i);
-  const data = [0, 0, 0, 0];
-  const table = characters.flatMap((codepoint, i) => {
-    data.push(1, 1, 0, 0, 5, codepoint === 32 ? 0 : 1);
-    const offset = 4 + i * 6;
-    return [codepoint, 0, offset & 255, offset >> 8, 0, 0];
-  });
-  const header = [3, 14, characters.length, 0, 0xaf, 0x25, 2, 2, 10, 0];
-  return Uint8Array.from([...header, ...new Array(8).fill(0), ...table, ...data]).buffer;
-}
-
 beforeEach(async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
   t.mock.method(performance, "now", () => Date.now());
-  // Two fonts are outline fonts, which only a browser can read.
-  globalThis.document = { createElement: () => ({ getContext() {} }), fonts: { add() {} } };
-  globalThis.FontFace = class {
-    load() {}
-  };
-  await loadFonts(async () => dotFont());
+  await loadDotFonts();
   start(20, 12);
 });
 

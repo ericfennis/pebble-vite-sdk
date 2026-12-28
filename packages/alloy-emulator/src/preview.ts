@@ -1,6 +1,6 @@
 /** Builds the preview page and installs the watch's globals on it. */
 import { type Resource, loadBitmaps } from "./bitmaps.js";
-import { listenForTouch, restoreState, sensorPanel, watchButtons } from "./controls.js";
+import { listenForTouch, notificationButton, restoreState, sensorPanel, watchButtons } from "./controls.js";
 import { device } from "./device.js";
 import { element } from "./dom.js";
 import { extendEngine } from "./engine.js";
@@ -11,13 +11,14 @@ import { type PhoneCode, startPhone } from "./phone.js";
 import { startPiu } from "./piu/host.js";
 import { piu } from "./piu/index.js";
 import { type PiuImage, loadPiuImages } from "./piu/texture.js";
+import { drawPeek } from "./peek.js";
 import { EmulatedScreen, peekVisible } from "./screen.js";
 import { WatchStorage, files, keyValue, openStorage } from "./storage.js";
 import { EmulatedTouch } from "./touch.js";
 import { EmulatedWatch } from "./watch.js";
 import { WatchHeaders, WatchWebSocket, watchFetch } from "./web.js";
 import { nextWakeup, startWakeups } from "./wakeup.js";
-import { PEEK_HEIGHT, type Platform, WATCHES, hiddenAtEnds, isPlatform } from "./watches.js";
+import { type Platform, WATCHES, hiddenAtEnds, isPlatform } from "./watches.js";
 import { nativeFetch, useRelay } from "./web-request.js";
 import WebSocketClient from "./websocket-client.js";
 
@@ -229,27 +230,21 @@ export async function startPreview(options: PreviewOptions): Promise<void> {
   const ctx = canvas.getContext("2d")!;
   const image = ctx.createImageData(screen.width, screen.height);
   let closed = false;
+  let fontsReady = false;
   const present = (): void => {
     if (closed) {
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, screen.width, screen.height);
     } else {
-      screen.framebuffer.toRGBA(image.data);
+      let shown = screen.framebuffer;
+      if (peekVisible() && fontsReady) {
+        shown = shown.copy();
+        drawPeek(shown, device.platform);
+      }
+      shown.toRGBA(image.data);
       ctx.putImageData(image, 0, 0);
-      if (peekVisible()) drawPeek();
     }
     if (screen.round) cutCorners(ctx, screen);
-  };
-  const drawPeek = (): void => {
-    const { peekTop } = WATCHES[device.platform];
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, peekTop, screen.width, PEEK_HEIGHT);
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, peekTop, screen.width, 2);
-    if (screen.round) ctx.fillRect(0, peekTop + PEEK_HEIGHT - 1, screen.width, 1);
-    ctx.font = "14px system-ui, sans-serif";
-    ctx.textAlign = screen.round ? "center" : "left";
-    ctx.fillText("Timeline peek", screen.round ? screen.width / 2 : 12, peekTop + PEEK_HEIGHT / 2 + 6);
   };
 
   const errors = element("pre");
@@ -301,6 +296,7 @@ export async function startPreview(options: PreviewOptions): Promise<void> {
       watchPicker(platforms),
       ...scales,
       save,
+      ...(watchface ? [notificationButton()] : []),
     ),
     element("div", { className: "bar" }, element("span", { textContent: kind })),
     status,
@@ -351,6 +347,8 @@ export async function startPreview(options: PreviewOptions): Promise<void> {
       loadPiuImages(piuImages[device.platform] ?? []),
       startPiu(screen),
     ]);
+    fontsReady = true;
+    present();
     status.remove();
     const app = load();
     // The phone starts later than the watch, so its first message finds the app ready. The app can

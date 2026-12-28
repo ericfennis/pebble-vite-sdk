@@ -42,12 +42,24 @@ function slider(label: string, key: KeysOf<number>, min: number, max: number, un
 function checkbox(label: string, key: KeysOf<boolean>): HTMLElement {
   const input = element("input", { type: "checkbox", checked: device.state[key] });
   input.addEventListener("change", () => change(key, input.checked));
+  device.on(key, () => (input.checked = device.state[key]));
   return element("label", {}, input, label);
 }
 
 function action(label: string, run: () => void): HTMLButtonElement {
   const button = element("button", { type: "button", textContent: label });
   button.addEventListener("click", run);
+  return button;
+}
+
+/** Shows the timeline peek over the watchface, and takes it away again. */
+export function notificationButton(): HTMLElement {
+  const button = action("", () => change("timelinePeek", !device.state.timelinePeek));
+  const update = (): void => {
+    button.textContent = device.state.timelinePeek ? "Dismiss notification" : "Trigger notification";
+  };
+  update();
+  device.on("timelinePeek", update);
   return button;
 }
 
