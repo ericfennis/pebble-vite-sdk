@@ -19,31 +19,28 @@ const MARGIN = 5;
 
 /** An alarm clock: "#" is black and "." is white. */
 const ICON = [
-  "   ###               ###   ",
-  "  #   ##           ##   #  ",
-  " #   #               #   # ",
-  " #  #    #########    #  # ",
-  " # #   ##.........##   # # ",
-  "  #   #.............#   #  ",
-  "     #...............#     ",
-  "    #.................#    ",
-  "   #..........#........#   ",
-  "   #..........#........#   ",
-  "  #...........#.........#  ",
-  "  #...........#.........#  ",
-  "  #...........#.........#  ",
-  "  #...........#.........#  ",
-  "  #..........#..........#  ",
-  "  #.........#...........#  ",
-  "  #........#............#  ",
-  "   #......#............#   ",
-  "   #...................#   ",
-  "    #.................#    ",
-  "     #...............#     ",
-  "      #.............#      ",
-  "     # ##.........## #     ",
-  "    #    #########    #    ",
-  "   #                   #   ",
+  "  ##               ##  ",
+  " ##                 ## ",
+  "##     #########     ##",
+  "#    ##.........##    #",
+  "    ##...........##    ",
+  "   ##.............##   ",
+  "  ##........##.....##  ",
+  "  #.........##......#  ",
+  "  #.........##......#  ",
+  "  #.........##......#  ",
+  "  #.........##......#  ",
+  "  #.........##......#  ",
+  "  #........##.......#  ",
+  "  #.......##........#  ",
+  "  #......##.........#  ",
+  "  ##...............##  ",
+  "   ##.............##   ",
+  "    ##...........##    ",
+  "     ##.........##     ",
+  "    ## ######### ##    ",
+  "    ##           ##    ",
+  "    #             #    ",
 ];
 
 function drawIcon(fb: Framebuffer, left: number, top: number): void {
@@ -72,8 +69,8 @@ export function drawPeek(fb: Framebuffer, platform: Platform): void {
     const x = round ? width - iconBox - MARGIN - font.measure(string) : MARGIN;
     font.render(string, (px, py) => fb.plot(x + px, peekTop + y + py, BLACK));
   };
-  text(TITLE, new EmulatedFont("Gothic-Bold", 28), 3);
-  text(SUBTITLE, new EmulatedFont("Gothic-Regular", 24), 27);
+  text(TITLE, new EmulatedFont("Gothic-Bold", 28), round ? 5 : 7);
+  text(SUBTITLE, new EmulatedFont("Gothic-Regular", 24), round ? 27 : 29);
   const iconLeft = width - iconBox + (round ? MARGIN : (iconBox - ICON[0]!.length) >> 1);
   drawIcon(fb, iconLeft, peekTop + ((PEEK_HEIGHT - ICON.length) >> 1));
 }
