@@ -15,4 +15,4 @@ pnpm create pebble-vite my-app --app
 
 It works with npm too: `npm create pebble-vite`. With npm, put `--` before the options.
 
-See [Pebble Vite SDK](https://github.com/ericfennis/pebble-vite-sdk) for what you can do next.
+Then open `src/watch/main.ts` and start programming. [Get started](https://github.com/ericfennis/pebble-vite-sdk#get-started) walks you through it.
