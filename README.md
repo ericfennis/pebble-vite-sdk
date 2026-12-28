@@ -62,6 +62,16 @@ Keep apps in `apps/`, and keep `"type": "module"` out of their `package.json`. O
 
 Vite, the plugin and the typings are dependencies of the root, not of the app. When an app has dependencies of its own, `pebble build` runs `npm install` in its folder, and npm cannot read pnpm's `workspace:` versions. The `package-lock.json` that this leaves in the app is gitignored.
 
+## Start a project of its own
+
+`create-pebble-vite` sets up a project outside this repository. It asks for a name, and whether you want a watchface or an app:
+
+```bash
+pnpm create pebble-vite
+```
+
+This works once the packages are on npm. Until then, make your app inside a clone, as above.
+
 ## Run it on a watch
 
 This needs the Pebble SDK 4.44:
@@ -88,6 +98,7 @@ The last command needs the developer connection turned on in the Pebble app on y
 | `packages/vite-plugin-alloy` | The Vite plugin that bundles the watch code and serves the preview |
 | `packages/alloy-emulator` | The preview page, and browser versions of the watch's modules |
 | `packages/alloy-types` | Typings for the watch's modules |
+| `packages/create-pebble-vite` | The command that sets up a new project |
 | `template` | The watchface that new apps start from |
 | `skills` | Instructions for coding agents |
 | `docs` | [How the preview works, and where it differs from the watch](docs/preview.md) |
