@@ -14,7 +14,7 @@ Steps run in the order given:
   tap:<x>,<y>                touch the screen, in watch pixels
   drag:<x>,<y>,<x>,<y>       touch, move and let go
   set:<label>=<value>        a control of the panel, such as set:Charge=20 or set:Connected=off
-  click:<label>              a button of the panel, such as click:Shake
+  click:<label>              a button of the page, such as click:Shake
   wait:<ms>                  let the app run
 
   --watch   emery (Pebble Time 2) or gabbro (Pebble Round 2); default: the first in targetPlatforms
@@ -134,7 +134,7 @@ function setControl([name, value]) {
 
 /** Runs in the page. */
 function clickButton(name) {
-  const buttons = [...document.querySelectorAll("aside button")];
+  const buttons = [...document.querySelectorAll("main .bar button, aside button")];
   const button = buttons.find((button) => button.textContent === name);
   if (!button) throw new Error(`no button "${name}"; there are: ${buttons.map((b) => b.textContent).join(", ")}`);
   button.click();

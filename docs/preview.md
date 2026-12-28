@@ -53,6 +53,10 @@ The panel next to the screen sets what the app reads:
 
 The values survive a reload; "Reset all" puts them back. `pebble/vibes` shakes the watch on the page, and `watch.light()` makes it glow.
 
+## Notifications over a watchface
+
+"Trigger notification" under the screen shows the bar with which the watch announces an event, such as an alarm of the phone (the timeline peek). The watchface gets a `resize` event and has less room: draw inside `render.unobstructed`, as [the example](../skills/pebble-app/examples/watchface.ts) does. "Dismiss notification" takes the bar away. The checkbox "Timeline peek" in the panel does the same. Apps that are not a watchface have no button, because the watch does not show the bar over them.
+
 ## Storage
 
 `localStorage`, `device.keyValue` and `device.files` keep their contents in the browser, per app `uuid`. "Clear the app's storage" in the panel empties them. The watch's limits apply: 2045 bytes for a value, 8 KB for a store, and files with a fixed size in which each part can be written once. Reading past the end of a file is an error.
@@ -106,7 +110,7 @@ The page works like the one of the dev server, with these differences:
 - **Roboto** is drawn from an outline font by the browser, so single pixels can differ. All other fonts are bitmaps.
 - **Emoji** show as a box.
 - **Health history** is made up from the day's totals in the panel.
-- **The timeline peek** appears in one step, without its animation.
+- **The timeline peek** appears in one step, without its animation, and always announces the same alarm.
 - **The firmware version** and serial number are placeholders.
 - **The proxy** is the preview's own version. It skips the messages between watch and phone, so requests are faster than on the watch.
 - **Globals** of the browser that the watch lacks, such as `TextEncoder` and `btoa`, also work in the preview. `pnpm typecheck` finds them.
