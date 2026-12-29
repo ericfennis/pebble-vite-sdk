@@ -6,7 +6,8 @@ Instructions that teach a coding agent to make Pebble apps with this toolkit. Th
 | --- | --- |
 | [pebble-app](pebble-app/SKILL.md) | Creates a watchface or app and writes its code. Has working examples and notes on fonts, drawing and the phone. |
 | [pebble-preview](pebble-preview/SKILL.md) | Runs an app in the browser preview, operates it and takes screenshots. |
-| [pebble-emulator](pebble-emulator/SKILL.md) | Builds the `.pbw`, runs it in the Pebble emulator, reads logs and installs on a watch. |
+| [pebble-emulator](pebble-emulator/SKILL.md) | Builds the `.pbw`, runs it in the Pebble emulator, reads logs and takes screenshots. |
+| [pebble-cloud-install](pebble-cloud-install/SKILL.md) | Puts an app on your own watch from any machine: asks you to turn on Dev Connection, sends you a sign-in link and installs. |
 
 Open this repository in your agent and ask for what you want, such as "make a watchface with the phases of the moon". `.claude/skills` and `.agents/skills` link to the folders here, so there is nothing to install. On Windows, Git needs `core.symlinks` set to `true` before you clone.
 
