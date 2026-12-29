@@ -1,9 +1,9 @@
 ---
 name: pebble-emulator
-description: Build a Pebble app from this repository into a .pbw file, run it in the Pebble emulator, read its logs and take screenshots, or install it on a real watch. Use before calling an app finished, for the round Pebble Round 2, for crashes, white screens and memory problems, and when someone wants the app on their watch.
+description: Build a Pebble app from this repository into a .pbw file, run it in the Pebble emulator, read its logs and take screenshots. Use before calling an app finished, for the round Pebble Round 2, and for crashes, white screens and memory problems. To put an app on a real watch, use pebble-cloud-install.
 ---
 
-# Build an app and run it on a watch or emulator
+# Build an app and run it in the emulator
 
 ## Set up once
 
@@ -79,8 +79,8 @@ Many `Exception decoding QemuInboundPacket.footer` lines are noise from the emul
 
 This changes someone's watch, so do it only when they ask.
 
-1. They turn on **Dev Connection** in the Pebble app: Devices, then the three dots next to the watch.
-2. On the same network: `pebble install --phone <address that the app shows>`.
-3. From anywhere else: `pebble login`, which needs their sign-in, and then `pebble install --cloudpebble`. If it was already waiting when they turned the connection on, stop it and start it again.
+Use the `pebble-cloud-install` skill. It works from every machine, also a cloud container, and tells you what to ask them.
+
+On the same network as their phone there is a way without signing in. They turn on **Dev Connection** in the Pebble app (Devices, then the three dots next to the watch), and you run `pebble install --phone <address that the app shows>`.
 
 "App install succeeded" says that the file arrived. Ask what they see on the watch before you report that it works.

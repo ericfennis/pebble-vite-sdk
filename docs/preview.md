@@ -122,7 +122,7 @@ The page works like the one of the dev server, with these differences:
 - **Globals** of the browser that the watch lacks, such as `TextEncoder` and `btoa`, also work in the preview. `pnpm typecheck` finds them.
 - **Memory and speed** are your computer's. Check the real limits in the Pebble emulator.
 
-Not in the preview yet: vector images, your own font resources, the microphone and the settings page of an app. Importing a module that is missing shows an error that names it.
+Not in the preview yet: vector images, your own font resources, dictation, QR codes, some drawing calls, your own C code and the settings page of an app. The [README](../README.md#not-there-yet) has the full list. Importing a module that is missing shows an error that names it.
 
 ## What was compared with the watch
 

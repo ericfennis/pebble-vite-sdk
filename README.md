@@ -90,10 +90,18 @@ Then, in your project's folder:
 ```bash
 pnpm pbw         # writes the .pbw file to build/
 pnpm emulator    # builds it and opens it in the Pebble emulator
-pebble install --phone <IP address of your phone>
 ```
 
-The last command needs the developer connection turned on in the Pebble app on your phone.
+To put it on your own watch, turn on **Dev Connection** in the Pebble app on your phone: Devices, then the three dots next to your watch. We recommend installing through Pebble's cloud, because it works from any network and you don't need your phone's IP address:
+
+```bash
+pebble login                    # once, in your browser
+pebble install --cloudpebble    # or --cloud for short
+```
+
+If your computer and phone are on the same network, you can also install without signing in: `pebble install --phone <IP address of your phone>`.
+
+Does a coding agent work for you on another computer, such as a cloud container? The [pebble-cloud-install skill](skills/pebble-cloud-install/SKILL.md) teaches it to send you a sign-in link and put the app on your watch.
 
 ## Work inside this repository
 
@@ -145,8 +153,23 @@ Vite, the plugin and the typings are dependencies of the root, not of the app. W
 
 ## Not there yet
 
-- In the preview: vector images (also Piu's `SVGImage`), your own font resources, the microphone and an app's settings page. Importing a missing module shows an error that names it.
-- Typings for every Alloy module.
+These work on the watch, but have no typings yet and do not work in the preview:
+
+| Feature | On the watch |
+| --- | --- |
+| Vector images and animations | `Poco.PebbleDrawCommandImage`, `Poco.PebbleDrawCommandSequence` and `drawDCI`; `SVGImage` in Piu |
+| Dictation (speech to text) | `pebble/dictation` |
+| QR codes | `qrcode`; `QRCode` in Piu |
+| Translations | `Locals` in Piu |
+| Some drawing calls | `fillPattern`, `drawMonochrome`, `drawGray` and `drawMasked` in Poco |
+
+These are only missing from the preview:
+
+- Your own font resources. The preview has the watch's built-in fonts.
+- An app's settings page.
+- Your own C code, which cannot run in a browser.
+
+Importing a missing module in the preview shows an error that names it.
 
 ## Contributing
 
