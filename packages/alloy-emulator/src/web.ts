@@ -83,7 +83,7 @@ export function watchFetch(href: string | URL, { method, headers, body }: FetchO
   // Vite's own requests from this page are not the app's.
   if (typeof href === "string" && !URL.canParse(href)) return nativeFetch(href, { method });
   const url = new URL(href);
-  if (url.origin === location.origin) return nativeFetch(url, { method });
+  if (url.origin === globalThis.origin) return nativeFetch(url, { method });
 
   return new Promise((resolve, reject) => {
     if (url.protocol !== "http:" && url.protocol !== "https:") return reject(new URIError("only http or https"));

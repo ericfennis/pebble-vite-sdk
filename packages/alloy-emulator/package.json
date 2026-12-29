@@ -18,6 +18,10 @@
       "types": "./dist/preview.d.ts",
       "default": "./dist/preview.js"
     },
+    "./app": {
+      "types": "./dist/app.d.ts",
+      "default": "./dist/app.js"
+    },
     "./piu": {
       "types": "./dist/piu/mc.d.ts",
       "default": "./dist/piu/mc.js"

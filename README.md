@@ -42,7 +42,7 @@ Open the address it prints to see your project on a watch screen. The first run 
 
 ### 3. Start programming
 
-**Open `src/watch/main.ts`.** This is where your code starts running on the watch. Save a change, and the preview reloads.
+**Open `src/watch/main.ts`.** This is where your code starts running on the watch. Save a change, and the app starts again in the preview.
 
 To begin with something small, replace everything in it with this:
 

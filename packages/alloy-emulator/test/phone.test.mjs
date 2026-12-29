@@ -20,7 +20,7 @@ await new Promise((done) => relay.listen(0, "127.0.0.1", done));
 after(() => relay.close());
 
 // The preview page's own address.
-globalThis.location = { origin: "http://preview" };
+globalThis.origin = "http://preview";
 const { device } = await import("../dist/device.js");
 const { default: HTTPClient } = await import("../dist/http-client.js");
 const { default: Location } = await import("../dist/location.js");
