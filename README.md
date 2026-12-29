@@ -11,16 +11,13 @@ Pebble's [Alloy](https://developer.repebble.com/guides/alloy/) runs JavaScript o
 - **A browser preview** that draws with the watch's own fonts and 64 colours, for the Pebble Time 2 and the round Pebble Round 2. It has the buttons, touch, sensors, storage, web requests and the phone. You can also [host it as a web page](docs/preview.md#host-the-preview).
 - **[Skills for coding agents](skills/README.md)**, which teach them to make, preview and run an app.
 
-This is an early version. The packages are not on npm yet, so for now you work inside a clone of this repository, and the API can still change. The preview follows Pebble SDK 4.44.
+This is an early version, and the API can still change. The preview follows Pebble SDK 4.44.
 
 This is a community project. It is not made or endorsed by Core Devices or Moddable.
 
 ## Get started
 
 You need Node 20.19 or later, or 22.12 or later, and [pnpm](https://pnpm.io/installation). The preview does not need the Pebble SDK.
-
-> [!NOTE]
-> The packages are not on npm yet, so `pnpm create pebble-vite` does not work today. Until then, [make your app inside a clone](#work-inside-this-repository). The rest of this section is the same.
 
 ### 1. Create a project
 
@@ -100,7 +97,7 @@ The last command needs the developer connection turned on in the Pebble app on y
 
 ## Work inside this repository
 
-Use this until the packages are on npm, or to change the toolkit itself:
+Use this to change the toolkit itself, or to work with the [agent skills](skills/README.md):
 
 ```bash
 git clone https://github.com/ericfennis/pebble-vite-sdk.git
@@ -148,7 +145,6 @@ Vite, the plugin and the typings are dependencies of the root, not of the app. W
 
 ## Not there yet
 
-- The packages on npm.
 - In the preview: vector images (also Piu's `SVGImage`), your own font resources, the microphone and an app's settings page. Importing a missing module shows an error that names it.
 - Typings for every Alloy module.
 

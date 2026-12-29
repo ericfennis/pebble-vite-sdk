@@ -1,6 +1,6 @@
 {
   "name": "alloy-emulator",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Browser shims for the Pebble Alloy runtime, drawing to a canvas",
   "license": "MIT",
   "repository": {
