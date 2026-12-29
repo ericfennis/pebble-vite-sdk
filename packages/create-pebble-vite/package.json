@@ -1,6 +1,6 @@
 {
   "name": "create-pebble-vite",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Set up a new Pebble watchface or app in TypeScript with Vite",
   "license": "MIT",
   "repository": {

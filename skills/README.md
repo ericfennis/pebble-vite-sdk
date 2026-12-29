@@ -10,6 +10,6 @@ Instructions that teach a coding agent to make Pebble apps with this toolkit. Th
 
 Open this repository in your agent and ask for what you want, such as "make a watchface with the phases of the moon". `.claude/skills` and `.agents/skills` link to the folders here, so there is nothing to install. On Windows, Git needs `core.symlinks` set to `true` before you clone.
 
-The skills only work inside this repository, because the packages they use are not on npm yet.
+The skills only work inside this repository, because their commands and paths expect its folders.
 
 The idea and the three-part loop of writing, running and looking come from Core Devices' [pebble-watchface-agent-skill](https://github.com/coredevices/pebble-watchface-agent-skill), which covers apps in C and plain JavaScript.

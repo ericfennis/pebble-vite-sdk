@@ -1,6 +1,6 @@
 {
   "name": "alloy-types",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Hand-written starter typings for the Pebble Alloy runtime",
   "license": "MIT",
   "repository": {
