@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { device } from "../dist/device.js";
+import { launchWith, startWakeups } from "../dist/alarm.js";
 import { openStorage } from "../dist/storage.js";
 import Timer from "../dist/timer.js";
-import WakeUp, { startWakeups } from "../dist/wakeup.js";
+import WakeUp from "../dist/wakeup.js";
 import { EmulatedWatch } from "../dist/watch.js";
 
 /** The browser's storage: its keys are the properties. */
@@ -25,7 +25,7 @@ const MINUTE = 60_000;
 beforeEach((t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: NOW });
   openStorage("app", new MemoryStorage());
-  globalThis.sessionStorage = new MemoryStorage();
+  launchWith();
 });
 
 test("refuses the wakeups that PebbleOS refuses", () => {
@@ -49,7 +49,7 @@ test("finds and cancels wakeups", () => {
   assert.equal(WakeUp.query(second).scheduled, false);
 });
 
-test("tells an app that runs, and reloads the page for one that closed", (t) => {
+test("tells an app that runs, and starts one that closed", (t) => {
   assert.equal(startWakeups(), undefined);
   const watch = new EmulatedWatch();
   const wakes = [];
@@ -62,12 +62,11 @@ test("tells an app that runs, and reloads the page for one that closed", (t) => 
   assert.equal(WakeUp.query(id).scheduled, false);
 
   const next = WakeUp.schedule(NOW + 3 * MINUTE, 5, false);
-  device.emit("close");
-  globalThis.location = { reload: t.mock.fn() };
+  const launch = t.mock.fn();
+  launchWith(launch);
   t.mock.timers.tick(2 * MINUTE);
-  assert.equal(location.reload.mock.callCount(), 1);
+  assert.deepEqual(launch.mock.calls.map((call) => call.arguments), [[{ id: next, cookie: 5 }]]);
   assert.equal(wakes.length, 1);
-  assert.deepEqual(startWakeups(), { id: next, cookie: 5 });
   assert.equal(startWakeups(), undefined);
 });
 

@@ -1,26 +1,12 @@
-/** Builds the preview page and installs the watch's globals on it. */
-import { type Resource, loadBitmaps } from "./bitmaps.js";
+/** The preview page: the watch around the app, and the panel. The app runs in a frame of its own; see app.ts. */
+import { launchWith, nextWakeup, startWakeups } from "./alarm.js";
 import { listenForTouch, notificationButton, restoreState, sensorPanel, watchButtons } from "./controls.js";
 import { device } from "./device.js";
 import { element } from "./dom.js";
-import { extendEngine } from "./engine.js";
-import { loadFonts } from "./fonts.js";
-import HTTPClient from "./http-client.js";
-import { link } from "./link.js";
-import { type PhoneCode, startPhone } from "./phone.js";
-import { startPiu } from "./piu/host.js";
-import { piu } from "./piu/index.js";
-import { type PiuImage, loadPiuImages } from "./piu/texture.js";
-import { drawPeek } from "./peek.js";
-import { EmulatedScreen, peekVisible } from "./screen.js";
-import { WatchStorage, files, keyValue, openStorage } from "./storage.js";
-import { EmulatedTouch } from "./touch.js";
-import { EmulatedWatch } from "./watch.js";
-import { WatchHeaders, WatchWebSocket, watchFetch } from "./web.js";
-import { nextWakeup, startWakeups } from "./wakeup.js";
+import { type RunningApp, openFrame } from "./frame.js";
+import { openStorage } from "./storage.js";
+import type { Wake } from "./wakeup.js";
 import { type Platform, WATCHES, hiddenAtEnds, isPlatform } from "./watches.js";
-import { nativeFetch, useRelay } from "./web-request.js";
-import WebSocketClient from "./websocket-client.js";
 
 const STYLE = `
   :root { color-scheme: dark; }
@@ -61,6 +47,8 @@ const STYLE = `
   .row button { flex: 1; white-space: nowrap; }
   select { font: inherit; color: inherit; background: #26282c; border: 1px solid #3a3d42; border-radius: 6px; padding: 4px 8px; }
   canvas { display: block; image-rendering: pixelated; }
+  /* Not display: none, because browsers do not draw text for such a frame. */
+  iframe { position: fixed; width: 0; height: 0; border: 0; visibility: hidden; }
   .bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 16px; }
   .bar span { color: #9a9fa8; }
   button {
@@ -80,8 +68,10 @@ const STYLE = `
   details input[type="number"] { font: inherit; color: inherit; width: 110px; box-sizing: border-box; background: #26282c; border: 1px solid #3a3d42; border-radius: 6px; padding: 4px 8px; }
 `;
 
+type Screen = (typeof WATCHES)[Platform];
+
 /** Makes the pixels that a round screen does not have transparent. */
-function cutCorners(ctx: CanvasRenderingContext2D, { width, height }: EmulatedScreen): void {
+function cutCorners(ctx: CanvasRenderingContext2D, { width, height }: Screen): void {
   for (let y = 0; y < height; y++) {
     const hidden = hiddenAtEnds(width, y);
     ctx.clearRect(0, y, hidden, 1);
@@ -89,13 +79,13 @@ function cutCorners(ctx: CanvasRenderingContext2D, { width, height }: EmulatedSc
   }
 }
 
-/** The watch in the page's address, or the first one that the app is for. */
-function chooseWatch(platforms: Platform[]): void {
+/** Takes the watch in the page's address, or the first one that the app is for, and says why. */
+function chooseWatch(platforms: Platform[]): string | undefined {
   const asked = new URLSearchParams(location.search).get("watch");
   device.platform = platforms.find((platform) => platform === asked) ?? platforms[0]!;
-  if (asked === null || asked === device.platform) return;
+  if (asked === null || asked === device.platform) return undefined;
   const reason = isPlatform(asked) ? "is not in pebble.targetPlatforms in package.json" : "does not run Alloy apps";
-  device.emit("problem", `"${asked}" ${reason}, so this is the ${WATCHES[device.platform].name}.`);
+  return `"${asked}" ${reason}, so this is the ${WATCHES[device.platform].name}.`;
 }
 
 function watchPicker(platforms: Platform[]): HTMLElement {
@@ -118,7 +108,7 @@ function watchPicker(platforms: Platform[]): HTMLElement {
 }
 
 /** The largest whole scale that fits, so that every watch pixel stays square. */
-function fittingScale(screen: EmulatedScreen): number {
+function fittingScale(screen: Screen): number {
   const fits = Math.min(
     // Next to the panel on a wide window, above it on a narrow one.
     (window.innerWidth - (window.innerWidth > 860 ? 560 : window.innerWidth > 480 ? 210 : 60)) / screen.width,
@@ -135,26 +125,6 @@ function saveImage(canvas: HTMLCanvasElement): void {
     URL.revokeObjectURL(url);
   });
 }
-
-function install(globals: Record<string, unknown>): void {
-  for (const [name, value] of Object.entries(globals)) {
-    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
-  }
-}
-
-const deviceGlobal: AlloyDevice = {
-  sensor: { Touch: EmulatedTouch },
-  info: { serialNumber: "PREVIEW", language: "en_US" },
-  network: {
-    http: { io: HTTPClient, protocol: "http" },
-    https: { io: HTTPClient, protocol: "https" },
-    ws: { io: WebSocketClient, secure: false },
-    wss: { io: WebSocketClient, secure: true },
-  },
-  // The types follow from the arguments, which a cast is needed for.
-  files: files as unknown as AlloyDirectory,
-  keyValue: keyValue as unknown as AlloyDevice["keyValue"],
-};
 
 /** Shakes the watch for as long as its motor runs. */
 function showVibration(watch: HTMLElement): void {
@@ -176,7 +146,7 @@ function showBacklight(watch: HTMLElement): void {
 }
 
 /** Shows what goes wrong on the watch without an error. */
-function problemNotes(): HTMLElement {
+function problemNotes(): { notes: HTMLElement; clear: () => void } {
   const notes = element("pre", { className: "notes" });
   notes.setAttribute("role", "status");
   const told = new Set<string>();
@@ -186,7 +156,17 @@ function problemNotes(): HTMLElement {
     console.warn(problem);
     notes.textContent = [...told].join("\n\n");
   });
-  return notes;
+  const clear = (): void => {
+    told.clear();
+    notes.textContent = "";
+  };
+  return { notes, clear };
+}
+
+/** Errors come from the app's frame too, where `Error` is another class. */
+function describe(error: unknown): string {
+  const { stack, message } = (error ?? {}) as Partial<Error>;
+  return stack || message || String(error);
 }
 
 export interface PreviewOptions {
@@ -194,63 +174,57 @@ export interface PreviewOptions {
   watchface: boolean;
   /** Keeps the storage of apps apart. */
   uuid: string;
-  phone: PhoneCode;
-  /** Where the dev server makes web requests for the app, if there is one. */
-  relayUrl?: string;
-  /** Where the PebbleOS font files are. */
-  fontsUrl: string;
-  /** The images for each watch that the app is for. */
-  resources: Partial<Record<Platform, Resource[]>>;
-  /** The images of manifest.json, for Piu. */
-  piuImages: Partial<Record<Platform, PiuImage[]>>;
-  /** Imports the app, after everything it relies on is in place. */
-  load: () => Promise<unknown>;
+  /** The watches that the app is for. */
+  platforms: Platform[];
+  /** The module that calls `startApp`. */
+  appUrl: string;
 }
 
-async function readFont(url: string): Promise<ArrayBuffer> {
-  const response = await nativeFetch(url);
-  if (!response.ok) throw new Error(await response.text());
-  return response.arrayBuffer();
+export interface Preview {
+  /** Starts the app from the beginning, with its newest code. The page stays as it is. */
+  restart(): void;
 }
 
-export async function startPreview(options: PreviewOptions): Promise<void> {
-  const { watchface, uuid, phone, relayUrl, fontsUrl, resources, piuImages, load } = options;
+export function startPreview({ watchface, uuid, platforms, appUrl }: PreviewOptions): Preview {
   device.watchface = watchface;
   restoreState();
-  const platforms = Object.keys(resources).filter(isPlatform);
-  const notes = problemNotes();
-  chooseWatch(platforms);
-  // Takes the browser's own localStorage, before the app's replaces it.
+  const wrongWatch = chooseWatch(platforms);
+  const { notes, clear: clearNotes } = problemNotes();
   openStorage(uuid, window.localStorage);
-  const wake = startWakeups();
-  const screen = new EmulatedScreen();
+  const screen = WATCHES[device.platform];
   const canvas = element("canvas", { width: screen.width, height: screen.height });
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", "Watch screen");
   const ctx = canvas.getContext("2d")!;
   const image = ctx.createImageData(screen.width, screen.height);
-  let closed = false;
-  let fontsReady = false;
+  let app: RunningApp | undefined;
+  /** Black without an app. */
   const present = (): void => {
-    if (closed) {
+    if (app) {
+      app.paint(image.data);
+      ctx.putImageData(image, 0, 0);
+    } else {
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, screen.width, screen.height);
-    } else {
-      let shown = screen.framebuffer;
-      if (peekVisible() && fontsReady) {
-        shown = shown.copy();
-        drawPeek(shown, device.platform);
-      }
-      shown.toRGBA(image.data);
-      ctx.putImageData(image, 0, 0);
     }
     if (screen.round) cutCorners(ctx, screen);
+  };
+  // Several frames can finish between two repaints; only the last one shows.
+  let queued = false;
+  const presentSoon = (): void => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      // While a new app starts, the last picture stays.
+      if (app) present();
+    });
   };
 
   const errors = element("pre");
   errors.setAttribute("role", "alert");
   const showError = (error: unknown): void => {
-    errors.textContent = error instanceof Error ? (error.stack ?? error.message) : String(error);
+    errors.textContent = describe(error);
   };
   window.addEventListener("error", (event) => showError(event.error ?? event.message));
   window.addEventListener("unhandledrejection", (event) => showError(event.reason));
@@ -286,6 +260,50 @@ export async function startPreview(options: PreviewOptions): Promise<void> {
   const kind = watchface
     ? "Runs as a watchface, which gets no buttons or touch"
     : "Runs as an app; the arrow keys press the buttons";
+
+  let closeFrame = (): void => {};
+  const stop = (): void => {
+    closeFrame();
+    app = undefined;
+    // The motor and the light do not wait for the app that used them.
+    device.emit("vibrate", []);
+    device.emit("backlight", false);
+  };
+  const start = (wake?: Wake): void => {
+    stop();
+    launchWith();
+    errors.textContent = "";
+    clearNotes();
+    if (wrongWatch) device.emit("problem", wrongWatch);
+    closeFrame = openFrame(appUrl, {
+      platform: device.platform,
+      watchface,
+      uuid,
+      state: device.state,
+      wake,
+      connect(running) {
+        app = running;
+        status.remove();
+      },
+      changed: presentSoon,
+      showError(error) {
+        status.remove();
+        showError(error);
+      },
+    });
+  };
+  device.on("close", () => {
+    if (!app) return;
+    stop();
+    present();
+    launchWith(start);
+    const again = element("button", { type: "button", textContent: "Start it again" });
+    again.addEventListener("click", () => start());
+    const next = nextWakeup();
+    status.replaceChildren(next ? "The app closed. A wakeup will start it again. " : "The app closed. ", again);
+    main.append(status);
+  });
+
   const main = element(
     "main",
     {},
@@ -303,62 +321,8 @@ export async function startPreview(options: PreviewOptions): Promise<void> {
     errors,
     notes,
   );
-  document.body.append(main, sensorPanel());
-
+  document.body.append(main, sensorPanel(() => start()));
   present();
-  // Several frames can finish between two repaints; only the last one shows.
-  let queued = false;
-  screen.onFrame = () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      present();
-    });
-  };
-  device.on("timelinePeek", present);
-  device.on("close", () => {
-    if (closed) return;
-    closed = true;
-    present();
-    const again = element("button", { type: "button", textContent: "Start it again" });
-    again.addEventListener("click", () => location.reload());
-    const next = nextWakeup();
-    status.replaceChildren(next ? "The app closed. A wakeup will start it again. " : "The app closed. ", again);
-    main.append(status);
-  });
-
-  useRelay(relayUrl);
-  extendEngine();
-  install({
-    screen,
-    watch: new EmulatedWatch(wake),
-    device: deviceGlobal,
-    localStorage: new WatchStorage(),
-    fetch: watchFetch,
-    Headers: WatchHeaders,
-    WebSocket: WatchWebSocket,
-    ...piu,
-  });
-  try {
-    await Promise.all([
-      loadFonts((file) => readFont(`${fontsUrl}/${file}`)),
-      loadBitmaps(resources[device.platform] ?? []),
-      loadPiuImages(piuImages[device.platform] ?? []),
-      startPiu(screen),
-    ]);
-    fontsReady = true;
-    present();
-    status.remove();
-    const app = load();
-    // The phone starts later than the watch, so its first message finds the app ready. The app can
-    // also wait for the phone while it loads.
-    const patience = new Promise((done) => setTimeout(done, 2000));
-    void Promise.race([app.catch(() => {}), link.used, patience]).then(() => startPhone(phone));
-    await app;
-  } catch (error) {
-    status.remove();
-    showError(error);
-    throw error;
-  }
+  start(startWakeups());
+  return { restart: () => start() };
 }

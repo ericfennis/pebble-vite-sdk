@@ -49,7 +49,7 @@ Then take shots of the hard cases, not only the first screen:
 
 ## Show it to a person
 
-`pnpm --filter <name> dev` prints an address with the live preview. It reloads on save.
+`pnpm --filter <name> dev` prints an address with the live preview. On save the app starts again; the page and the panel stay as they are.
 
 ## What it cannot tell you
 

@@ -53,6 +53,8 @@ interface Actions {
   buttonUp: ButtonName;
   /** The finger's position, or undefined when it lifts. */
   touch: TouchPoint | undefined;
+  /** The user does something that turns the backlight on for a while. */
+  handled: void;
   shake: void;
   doubleTap: void;
   /** Milliseconds on, off, on and so on. An empty list stops the motor. */

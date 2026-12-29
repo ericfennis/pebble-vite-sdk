@@ -1,15 +1,14 @@
 /** The preview's stand-ins for the watch's buttons and touch screen, and the sensor panel. */
+import { fireNextWakeup, nextWakeup } from "./alarm.js";
 import { type ButtonName, type DeviceState, device } from "./device.js";
 import { element } from "./dom.js";
-import type { EmulatedScreen } from "./screen.js";
 import { clearStorage } from "./storage.js";
-import { fireNextWakeup, nextWakeup } from "./wakeup.js";
 
 type KeysOf<T> = { [K in keyof DeviceState]: DeviceState[K] extends T ? K : never }[keyof DeviceState];
 
 const STORAGE_KEY = "alloy-preview";
 
-/** The panel's values outlive the reload that follows every save. */
+/** The panel's values outlive a reload of the page. */
 export function restoreState(): void {
   try {
     device.restore(JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "{}") as Partial<DeviceState>);
@@ -123,7 +122,8 @@ function activityPicker(): HTMLElement {
 const group = (title: string, open: boolean, ...content: HTMLElement[]): HTMLElement =>
   element("details", { open }, element("summary", { textContent: title }), ...content);
 
-export function sensorPanel(): HTMLElement {
+/** `restart` starts the app again. */
+export function sensorPanel(restart: () => void): HTMLElement {
   const panel = element(
     "aside",
     {},
@@ -179,7 +179,8 @@ export function sensorPanel(): HTMLElement {
     ),
     action("Clear the app's storage", () => {
       clearStorage();
-      location.reload();
+      device.emit("wakeupsChanged", undefined);
+      restart();
     }),
     action("Reset all", () => {
       sessionStorage.removeItem(STORAGE_KEY);
@@ -202,9 +203,8 @@ const held = new Set<ButtonName>();
 function press(name: ButtonName): void {
   if (held.has(name)) return;
   held.add(name);
-  device.flashLight();
-  if (name === "back" && !device.overridesBack) device.emit("close", undefined);
-  else device.emit("buttonDown", name);
+  device.emit("handled", undefined);
+  device.emit("buttonDown", name);
 }
 
 function release(name: ButtonName): void {
@@ -259,7 +259,7 @@ export function watchButtons(): { left: HTMLElement; right: HTMLElement } {
 }
 
 /** Sends the pointer's position on the canvas to the app, in watch pixels. */
-export function listenForTouch(canvas: HTMLCanvasElement, screen: EmulatedScreen): void {
+export function listenForTouch(canvas: HTMLCanvasElement, screen: { width: number; height: number }): void {
   let last = "";
   const move = (event: PointerEvent): void => {
     const box = canvas.getBoundingClientRect();
@@ -276,7 +276,7 @@ export function listenForTouch(canvas: HTMLCanvasElement, screen: EmulatedScreen
     if (!event.isPrimary || event.button !== 0) return;
     canvas.setPointerCapture(event.pointerId);
     last = "";
-    device.flashLight();
+    device.emit("handled", undefined);
     move(event);
   });
   canvas.addEventListener("pointermove", (event) => {

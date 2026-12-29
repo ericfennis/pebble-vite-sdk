@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Platform } from "alloy-emulator/watches";
-import type { Plugin, UserConfig } from "vite";
+import type { EnvironmentModuleNode, Plugin, UserConfig } from "vite";
 import { FONT_SOURCE, FontStore } from "./fonts.js";
 import { type Resource, readManifest, readMedia, readPlatforms } from "./media.js";
 import { type PiuImageFile, readPiuImages } from "./piu-images.js";
@@ -60,7 +60,11 @@ const SHIMS: Record<string, string> = {
   timer: "alloy-emulator/timer",
 };
 
+/** The preview page, and what runs in the frame for the app. */
 const PREVIEW_ID = "virtual:alloy-preview";
+const APP_ID = "virtual:alloy-app";
+/** Tells the page to start the app again, in a new frame. */
+const RESTART_EVENT = "alloy:restart";
 
 const FONTS_URL = "/@alloy/fonts";
 const RELAY_URL = "/@alloy/http";
@@ -83,6 +87,16 @@ const PREVIEW_HTML = `<!doctype html>
 
 const emulatorFile = (id: string): string => fileURLToPath(import.meta.resolve(id));
 
+/** Whether the page itself uses one of these modules, and not only the app in its frame. */
+function reachPage(modules: Iterable<EnvironmentModuleNode>): boolean {
+  const seen = new Set(modules);
+  for (const module of seen) {
+    if (module.id === `\0${PREVIEW_ID}`) return true;
+    for (const importer of module.importers) seen.add(importer);
+  }
+  return false;
+}
+
 function matches(id: string, patterns: (string | RegExp)[]): boolean {
   return patterns.some((p) => (typeof p === "string" ? p === id : p.test(id)));
 }
@@ -96,6 +110,7 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
   let previewing = false;
   let hosting = false;
   let page = "";
+  let base = "/";
 
   return {
     name: "vite-plugin-alloy",
@@ -161,13 +176,17 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
       };
     },
 
+    configResolved(config) {
+      base = config.base;
+    },
+
     resolveId: {
       order: "pre",
       handler(id) {
         if (!previewing) return;
         // There is no such file; `load` has its contents.
         if (hosting && id === page) return page;
-        if (id === PREVIEW_ID) return `\0${PREVIEW_ID}`;
+        if (id === PREVIEW_ID || id === APP_ID) return `\0${id}`;
         const shim = SHIMS[id];
         if (shim) return emulatorFile(shim);
         if (id === "embedded:storage/key-value") {
@@ -184,8 +203,30 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
 
     async load(id) {
       if (hosting && id === page) return PREVIEW_HTML;
-      if (id !== `\0${PREVIEW_ID}`) return;
-      const preview = JSON.stringify(emulatorFile("alloy-emulator/preview"));
+      if (id === `\0${PREVIEW_ID}`) {
+        const manifest = await readManifest(root);
+        const appUrl = hosting
+          ? `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: "chunk", id: APP_ID, name: "app" })}`
+          : JSON.stringify(`${base}@id/__x00__${APP_ID}`);
+        return [
+          `import { startPreview } from ${JSON.stringify(emulatorFile("alloy-emulator/preview"))};`,
+          `const preview = startPreview({`,
+          `  watchface: ${manifest.watchapp?.watchface === true},`,
+          `  uuid: ${JSON.stringify(manifest.uuid ?? "")},`,
+          `  platforms: ${JSON.stringify(readPlatforms(manifest))},`,
+          `  appUrl: ${appUrl},`,
+          `});`,
+          ...(hosting
+            ? []
+            : [
+                `import.meta.hot.on(${JSON.stringify(RESTART_EVENT)}, () => {`,
+                `  document.querySelectorAll("vite-error-overlay").forEach((overlay) => overlay.close());`,
+                `  preview.restart();`,
+                `});`,
+              ]),
+        ].join("\n");
+      }
+      if (id !== `\0${APP_ID}`) return;
       const app = JSON.stringify(resolve(root, entry));
       const manifest = await readManifest(root);
       /** An object literal, whose address follows the page when it moves. */
@@ -220,10 +261,8 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
         )),
       };
       return [
-        `import { startPreview } from ${preview};`,
-        `startPreview({`,
-        `  watchface: ${manifest.watchapp?.watchface === true},`,
-        `  uuid: ${JSON.stringify(manifest.uuid ?? "")},`,
+        `import { startApp } from ${JSON.stringify(emulatorFile("alloy-emulator/app"))};`,
+        `startApp({`,
         `  phone: ${JSON.stringify(phone)},`,
         // A hosted page has no server behind it. It takes the fonts from
         // GitHub, because not all of them may be copied to other sites.
@@ -234,6 +273,13 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
         `  load: () => import(${app}),`,
         `});`,
       ].join("\n");
+    },
+
+    // A changed file of the app starts only the app again. The page reloads for its own files.
+    hotUpdate({ modules }) {
+      if (this.environment.name !== "client" || !modules.length || reachPage(modules)) return;
+      this.environment.hot.send({ type: "custom", event: RESTART_EVENT });
+      return [];
     },
 
     configureServer(server) {
@@ -247,10 +293,12 @@ export default function alloy(options: AlloyOptions = {}): Plugin {
         if (file === resolve(root, outDir, "main.js")) return;
         if (file !== manifest && !folders.some((folder) => file.startsWith(folder))) return;
         const { moduleGraph, hot } = server.environments.client;
-        const preview = moduleGraph.getModuleById(`\0${PREVIEW_ID}`);
-        if (!preview) return;
-        moduleGraph.invalidateModule(preview);
-        hot.send({ type: "full-reload" });
+        for (const id of [PREVIEW_ID, APP_ID]) {
+          const module = moduleGraph.getModuleById(`\0${id}`);
+          if (module) moduleGraph.invalidateModule(module);
+        }
+        // package.json also decides what the page looks like.
+        hot.send(file === manifest ? { type: "full-reload" } : { type: "custom", event: RESTART_EVENT });
       });
 
       server.middlewares.use(RELAY_URL, (req, res) => void relay(req, res));

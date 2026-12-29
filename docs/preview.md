@@ -2,6 +2,12 @@
 
 `pnpm dev` shows the app on a canvas with the pixels of the watch: 200x228 for the Pebble Time 2 (emery), 260x260 and round for the Pebble Round 2 (gabbro). Pick the watch under the screen, or put `?watch=gabbro` after the address. The list has the watches in `pebble.targetPlatforms` in `package.json`. Drawing goes to a copy of the watch's screen memory, so only its 64 colours can appear. What each call draws was taken from the PebbleOS and Moddable sources.
 
+## Saving a change
+
+When you save a file, the app starts again from the beginning with the new code, as after an install on the watch. The page stays as it is, with its zoom, the panel and the last picture until the new app draws. The app's variables start fresh; what it keeps in storage stays. For this the app runs in a frame of its own, so that its old timers, listeners and requests end with it. In the browser's console, choose that frame to reach globals such as `screen`.
+
+A change in `package.json` or in the preview itself reloads the whole page.
+
 ## Fonts
 
 The preview uses the watch's own font files. They are not in this repository, because PebbleOS has no licence file for some of them. The first `pnpm dev` downloads them from the [PebbleOS repository](https://github.com/coredevices/PebbleOS) into `node_modules/.cache/vite-plugin-alloy`, so that run needs internet access. Behind a proxy, set `NODE_USE_ENV_PROXY=1` (Node 22.21 or 24 and later).
